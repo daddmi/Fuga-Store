@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -292,17 +292,24 @@ function ResetPasswordPage() {
 function VerifyEmailPage() {
   const [message, setMessage] = useState('Checking your verification link…')
   const navigate = useNavigate()
-  useState(() => {
-    if (!supabase) {
+  useEffect(() => {
+    const client = supabase
+    if (!client) {
       setMessage('Email verification will work after Supabase is configured.')
       return
     }
-    void supabase.auth.getSession().then(({ data, error }) => {
+    const auth = client.auth
+    let active = true
+    async function checkSession() {
+      const { data, error } = await auth.getSession()
+      if (!active) return
       if (error) setMessage(error.message)
       else if (data.session) setMessage('Your email is verified. You can now sign in.')
       else setMessage('Use the verification link sent to your email, then sign in.')
-    })
-  })
+    }
+    void checkSession()
+    return () => { active = false }
+  }, [])
   return <main className="auth-page"><div className="auth-card"><Brand /><span className="eyebrow">EMAIL VERIFICATION</span><h1>Verify your email</h1><p className="auth-intro">{message}</p><button className="primary-button" onClick={() => navigate('/login')}>Continue to sign in <ArrowRight size={18} /></button></div></main>
 }
 
@@ -520,7 +527,7 @@ export default function App() {
       <div className="app-shell">
         <Routes>
           <Route path="/vendor" element={<><Header /><RoleProtected role="vendor"><VendorPage /></RoleProtected><Footer /></>} />
-          <Route path="/vendor/apply" element={<><Header /><CustomerProtected><VendorApplicationPage /></CustomerProtected><Footer /></>} />
+          <Route path="/vendor/apply" element={<><Header /><VendorApplicationPage /><Footer /></>} />
           <Route path="/agent" element={<><Header /><RoleProtected role="agent"><AgentDashboard /></RoleProtected><Footer /></>} />
           <Route path="/admin" element={<><Header /><RoleProtected role="admin"><AdminPage /></RoleProtected><Footer /></>} />
           <Route path="*" element={
@@ -538,6 +545,9 @@ export default function App() {
                 <Route path="/accommodation" element={<AccommodationPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
                 <Route path="/help" element={<HelpPage />} />
                 <Route path="/about" element={<PublicInfoPage type="about" />} />
                 <Route path="/terms" element={<PublicInfoPage type="terms" />} />
