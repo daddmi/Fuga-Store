@@ -6,7 +6,7 @@ import {
   Menu, Package, Search, Settings, ShoppingBag, ShoppingCart, Store,
   UserRound, Users, X,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { supabase, supabaseConfigError } from './supabaseClient'
 import './App.css'
 
 type Product = { id: number; title: string; category: string; price: number; vendor: string; image: string; badge?: string }
@@ -195,6 +195,9 @@ function LoginPage() {
       else if (account.role === 'agent') navigate('/property-agent/dashboard')
       else if (account.role === 'admin') navigate('/admin')
       else navigate('/dashboard')
+    } else if (supabaseConfigError) {
+      setError(supabaseConfigError)
+      setLoading(false)
     } else if (!email || password.length < 6) {
       setError('Enter a valid email and password.')
       setLoading(false)
@@ -242,7 +245,7 @@ function ForgotPasswordPage() {
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email') ?? '')
     if (!supabase) {
-      setError('Password recovery becomes available after Supabase is configured.')
+      setError(supabaseConfigError ?? 'Password recovery becomes available after Supabase is configured.')
       return
     }
 
@@ -275,7 +278,7 @@ function ResetPasswordPage() {
       return
     }
     if (!supabase) {
-      setError('Password updates require Supabase configuration.')
+      setError(supabaseConfigError ?? 'Password updates require Supabase configuration.')
       return
     }
     const { error: updateError } = await supabase.auth.updateUser({ password })
@@ -295,7 +298,7 @@ function VerifyEmailPage() {
   useEffect(() => {
     const client = supabase
     if (!client) {
-      setMessage('Email verification will work after Supabase is configured.')
+      setMessage(supabaseConfigError ?? 'Email verification will work after Supabase is configured.')
       return
     }
     const auth = client.auth
@@ -353,6 +356,9 @@ function RegisterPage() {
         setError(signUpError.message)
         return
       }
+    } else if (supabaseConfigError) {
+      setError(supabaseConfigError)
+      return
     }
 
     setSubmitted(true)
@@ -525,6 +531,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="app-shell">
+        {supabaseConfigError && <div className="backend-config-warning" role="alert">{supabaseConfigError} Public browsing remains available, but sign-in and registration are disabled until this is corrected.</div>}
         <Routes>
           <Route path="/vendor" element={<><Header /><RoleProtected role="vendor"><VendorPage /></RoleProtected><Footer /></>} />
           <Route path="/vendor/apply" element={<><Header /><VendorApplicationPage /><Footer /></>} />
