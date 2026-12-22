@@ -45,6 +45,8 @@ test('phone validation accepts local formatting and rejects implausible lengths'
 
 test('legacy dashboard URLs redirect to registered account routes', () => {
   assert.deepEqual(legacyRouteRedirects, [
+    { path: '/sign-in', destination: '/login' },
+    { path: '/signin', destination: '/login' },
     { path: '/dashboard', destination: '/account' },
     { path: '/vendor/dashboard', destination: '/vendor' },
     { path: '/agent/dashboard', destination: '/agent' },
