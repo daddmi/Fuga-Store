@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import config from '../vite.config.ts'
 import { getSupabaseConfigError } from '../src/supabaseConfig.ts'
+import { getPasswordValidationError, isValidPhoneNumber } from '../src/authValidation.ts'
 import { legacyRouteRedirects } from '../src/routeConfig.ts'
 
 test('Vite configuration loads the PWA plugin', () => {
@@ -27,6 +28,19 @@ test('incomplete Supabase configuration is reported', () => {
 test('valid Supabase URLs and missing optional demo configuration are accepted', () => {
   assert.equal(getSupabaseConfigError('https://project.supabase.co', 'anon-key'), null)
   assert.equal(getSupabaseConfigError(undefined, undefined), null)
+})
+
+test('password validation matches the registration requirements', () => {
+  assert.equal(getPasswordValidationError('Abcdefg1'), null)
+  assert.match(getPasswordValidationError('abcdefg1'), /uppercase/)
+  assert.match(getPasswordValidationError('Abcdefgh'), /number/)
+  assert.match(getPasswordValidationError('Ab1'), /8 characters/)
+})
+
+test('phone validation accepts local formatting and rejects implausible lengths', () => {
+  assert.equal(isValidPhoneNumber('801 234 5678'), true)
+  assert.equal(isValidPhoneNumber('12-34'), false)
+  assert.equal(isValidPhoneNumber('12345678901234567'), false)
 })
 
 test('legacy dashboard URLs redirect to registered account routes', () => {
