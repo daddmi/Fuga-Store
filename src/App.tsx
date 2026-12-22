@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   ArrowRight, Bell, ChevronRight, Heart, Home, House, LayoutDashboard,
   Menu, Package, Search, Settings, ShoppingBag, ShoppingCart, Store,
   UserRound, Users, X,
 } from 'lucide-react'
+import { legacyRouteRedirects } from './routeConfig'
 import { supabase, supabaseConfigError } from './supabaseClient'
 import './App.css'
 
@@ -28,6 +29,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const navigate = useNavigate()
   const cartCount = (() => {
     try {
       return JSON.parse(localStorage.getItem('fuga_cart') || '[]').length
@@ -39,20 +41,24 @@ function Header() {
     <header className="topbar">
       <NavLink className="brand-link" to="/" aria-label="FUGA Store home"><Brand /></NavLink>
       <nav className={menuOpen ? 'desktop-nav open' : 'desktop-nav'} aria-label="Main navigation">
-        <NavLink to="/marketplace">Marketplace</NavLink><NavLink to="/services">Services</NavLink><NavLink to="/accommodation">Accommodation</NavLink><NavLink to="/help">Help</NavLink>
+        <NavLink to="/marketplace" onClick={() => setMenuOpen(false)}>Marketplace</NavLink><NavLink to="/services" onClick={() => setMenuOpen(false)}>Services</NavLink><NavLink to="/accommodation" onClick={() => setMenuOpen(false)}>Accommodation</NavLink><NavLink to="/help" onClick={() => setMenuOpen(false)}>Help</NavLink>
       </nav>
       <div className="header-actions">
-        <button className="icon-button" aria-label="Search"><Search size={20} /></button>
+        <button className="icon-button" aria-label="Search products" onClick={() => navigate('/marketplace')}><Search size={20} /></button>
         <NavLink className="icon-button cart-button" to="/cart" aria-label="Shopping cart"><ShoppingCart size={20} />{cartCount > 0 && <span>{cartCount}</span>}</NavLink>
-        <NavLink className="sign-in" to="/login">Sign in</NavLink>
-        <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
+        <NavLink className="sign-in" to="/account">Account</NavLink>
+        <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu" aria-expanded={menuOpen}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
       </div>
     </header>
   )
 }
 
+function PageLayout() {
+  return <><Header /><Outlet /><Footer /></>
+}
+
 function Footer() {
-  return <footer><div className="footer-brand"><Brand /><p>Trusted products, services and accommodation for the FUGA community.</p></div><div><h4>Marketplace</h4><a href="/marketplace">Products</a><a href="/services">Services</a><a href="/accommodation">Accommodation</a></div><div><h4>Account</h4><a href="/login">Sign in</a><a href="/register">Create account</a><a href="/vendor/apply">Become a vendor</a><a href="/help">Support</a></div><div><h4>Legal</h4><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/help">Marketplace rules</a></div></footer>
+  return <footer><div className="footer-brand"><Brand /><p>Trusted products, services and accommodation for the FUGA community.</p></div><div><h4>Marketplace</h4><NavLink to="/marketplace">Products</NavLink><NavLink to="/services">Services</NavLink><NavLink to="/accommodation">Accommodation</NavLink></div><div><h4>Account</h4><NavLink to="/login">Sign in</NavLink><NavLink to="/register">Create account</NavLink><NavLink to="/vendor/apply">Become a vendor</NavLink><NavLink to="/help">Support</NavLink></div><div><h4>Legal</h4><NavLink to="/about">About</NavLink><NavLink to="/terms">Terms</NavLink><NavLink to="/privacy">Privacy</NavLink><NavLink to="/terms">Marketplace rules</NavLink></div></footer>
 }
 
 function ProductCard({ product }: { product: Product }) {
@@ -61,7 +67,7 @@ function ProductCard({ product }: { product: Product }) {
     <motion.article className="product-card" whileHover={{ y: -4 }} transition={{ duration: 0.18 }}>
       <button className="product-image" onClick={() => navigate(`/product/${product.id}`)}>
         {product.badge && <span className="badge">{product.badge}</span>}<img src={product.image} alt={product.title} loading="lazy" />
-        <span className="favourite" aria-label={`Save ${product.title}`}><Heart size={18} /></span>
+        <span className="favourite" aria-hidden="true"><Heart size={18} /></span>
       </button>
       <div className="product-info"><button onClick={() => navigate(`/product/${product.id}`)}><span className="category">{product.category}</span><h3>{product.title}</h3></button><div className="product-bottom"><strong>{naira(product.price)}</strong><span>{product.vendor}</span></div></div>
     </motion.article>
@@ -70,10 +76,16 @@ function ProductCard({ product }: { product: Product }) {
 
 function HomePage() {
   const navigate = useNavigate()
+  const [search, setSearch] = useState('')
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = search.trim()
+    navigate(query ? `/marketplace?q=${encodeURIComponent(query)}` : '/marketplace')
+  }
   return (
     <main>
       <section className="hero-section">
-        <div className="hero-copy"><motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}><span className="eyebrow">FUGA COMMUNITY MARKETPLACE</span><h1>Everything you need, <em>close to campus.</em></h1><p>Discover trusted products, skilled services and accommodation from verified local providers.</p></motion.div><div className="hero-search"><Search size={20} /><input aria-label="Search marketplace" placeholder="Search products, services or accommodation" /><button onClick={() => navigate('/marketplace')}>Search</button></div><div className="trust-row"><span><b>Verified</b> vendors</span><span><b>Secure</b> records</span><span><b>Local</b> support</span></div></div>
+        <div className="hero-copy"><motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}><span className="eyebrow">FUGA COMMUNITY MARKETPLACE</span><h1>Everything you need, <em>close to campus.</em></h1><p>Discover trusted products, skilled services and accommodation from verified local providers.</p></motion.div><form className="hero-search" onSubmit={submitSearch}><Search size={20} /><input aria-label="Search marketplace" placeholder="Search products, services or accommodation" value={search} onChange={(event) => setSearch(event.target.value)} /><button type="submit">Search</button></form><div className="trust-row"><span><b>Verified</b> vendors</span><span><b>Secure</b> records</span><span><b>Local</b> support</span></div></div>
         <motion.div className="hero-visual" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 }}><div className="hero-image"><img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1000&q=85" alt="Students on campus" /></div><div className="floating-card"><span className="floating-icon"><ShoppingBag size={20} /></span><div><small>Community orders</small><strong>1,240+ completed</strong></div></div></motion.div>
       </section>
       <section className="category-strip">{[['Electronics', 'Electronics and accessories'], ['Fashion', 'Clothing and personal items'], ['Services', 'Printing, repairs and more'], ['Accommodation', 'Find a place near campus']].map(([title, copy], index) => <button key={title} onClick={() => navigate(title === 'Services' ? '/services' : title === 'Accommodation' ? '/accommodation' : '/marketplace')}><span>{String(index + 1).padStart(2, '0')}</span><div><strong>{title}</strong><small>{copy}</small></div><ChevronRight size={18} /></button>)}</section>
@@ -85,22 +97,33 @@ function HomePage() {
 
 function MarketplacePage() {
   const [category, setCategory] = useState('All')
-  const [search, setSearch] = useState('')
-  const filtered = useMemo(() => products.filter((product) => (category === 'All' || product.category === category) && product.title.toLowerCase().includes(search.toLowerCase())), [category, search])
-  return <main className="page-container"><div className="page-heading"><span className="eyebrow">MARKETPLACE</span><h1>Products</h1><p>Explore useful products from verified FUGA vendors.</p></div><div className="catalog-toolbar"><label className="catalog-search"><Search size={18} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" /></label><div className="filter-pills">{['All', 'Electronics', 'Fashion', 'Home', 'Accessories'].map((item) => <button className={category === item ? 'active' : ''} onClick={() => setCategory(item)} key={item}>{item}</button>)}</div></div>{filtered.length ? <div className="product-grid">{filtered.map((product) => <ProductCard key={product.id} product={product} />)}</div> : <div className="empty-state"><Package size={30} /><h3>No products found</h3><p>Try a different search or category.</p></div>}</main>
+  const [searchParams, setSearchParams] = useSearchParams()
+  const search = searchParams.get('q') ?? ''
+  const filtered = useMemo(() => products.filter((product) => (category === 'All' || product.category === category) && `${product.title} ${product.category} ${product.vendor}`.toLowerCase().includes(search.toLowerCase())), [category, search])
+  function updateSearch(value: string) {
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set('q', value)
+    else next.delete('q')
+    setSearchParams(next, { replace: true })
+  }
+  return <main className="page-container"><div className="page-heading"><span className="eyebrow">MARKETPLACE</span><h1>Products</h1><p>Explore useful products from verified FUGA vendors.</p></div><div className="catalog-toolbar"><label className="catalog-search"><Search size={18} /><input value={search} onChange={(event) => updateSearch(event.target.value)} placeholder="Search products" /></label><div className="filter-pills">{['All', 'Electronics', 'Fashion', 'Home', 'Accessories'].map((item) => <button className={category === item ? 'active' : ''} onClick={() => setCategory(item)} key={item}>{item}</button>)}</div></div>{filtered.length ? <div className="product-grid">{filtered.map((product) => <ProductCard key={product.id} product={product} />)}</div> : <div className="empty-state"><Package size={30} /><h3>No products found</h3><p>Try a different search or category.</p></div>}</main>
 }
 
 function ProductPage() {
   const navigate = useNavigate()
-  const product = products[0]
+  const { id } = useParams()
+  const product = products.find((item) => String(item.id) === id)
+  if (!product) return <NotFoundPage />
+  const selectedProduct = product
+
   function addToCart() {
     const current = JSON.parse(localStorage.getItem('fuga_cart') || '[]') as number[]
-    if (!current.includes(product.id)) {
-      localStorage.setItem('fuga_cart', JSON.stringify([...current, product.id]))
+    if (!current.includes(selectedProduct.id)) {
+      localStorage.setItem('fuga_cart', JSON.stringify([...current, selectedProduct.id]))
     }
     navigate('/cart')
   }
-  return <main className="page-container"><button className="back-button" onClick={() => navigate(-1)}>Back to marketplace</button><div className="product-detail"><div className="detail-gallery"><img src={product.image} alt={product.title} /><div className="thumbnail-row"><span /><span /><span /></div></div><div className="detail-info"><span className="eyebrow">{product.category}</span><h1>{product.title}</h1><strong className="detail-price">{naira(product.price)}</strong><p>Compact, reliable audio for study sessions, gatherings and everyday use. Sold by a verified campus vendor.</p><div className="stock"><span /> In stock</div><div className="quantity-row"><label>Quantity</label><div><button>-</button><span>1</span><button>+</button></div></div><button className="primary-button" onClick={addToCart}><ShoppingCart size={19} /> Add to cart</button><div className="seller-card"><Store size={20} /><div><small>Sold by</small><strong>{product.vendor}</strong></div><ChevronRight size={18} /></div></div></div></main>
+  return <main className="page-container"><button className="back-button" onClick={() => navigate('/marketplace')}>Back to marketplace</button><div className="product-detail"><div className="detail-gallery"><img src={product.image} alt={product.title} /><div className="thumbnail-row"><span /><span /><span /></div></div><div className="detail-info"><span className="eyebrow">{product.category}</span><h1>{product.title}</h1><strong className="detail-price">{naira(product.price)}</strong><p>Product details are not yet available.</p><div className="stock"><span /> In stock</div><div className="quantity-row"><label>Quantity</label><div><button type="button" disabled title="Quantity selection is not connected yet">-</button><span>1</span><button type="button" disabled title="Quantity selection is not connected yet">+</button></div></div><button className="primary-button" onClick={addToCart}><ShoppingCart size={19} /> Add to cart</button><div className="seller-card"><Store size={20} /><div><small>Sold by</small><strong>{product.vendor}</strong></div><ChevronRight size={18} /></div></div></div></main>
 }
 
 function CartPage() {
@@ -133,16 +156,49 @@ function CartPage() {
 }
 
 function CheckoutPage() {
-  return <main className="page-container"><div className="checkout-layout"><section><div className="page-heading"><span className="eyebrow">CHECKOUT</span><h1>Collection and payment</h1></div><div className="form-card"><h3>Contact details</h3><div className="form-grid"><label>Full name<input placeholder="Enter your full name" /></label><label>Phone number<input placeholder="+234" /></label></div></div><div className="form-card"><h3>Collection preference</h3><div className="choice-grid"><button className="selected">Inside campus<small>Agreed collection point</small></button><button>Outside campus<small>Vendor delivery location</small></button></div></div><div className="form-card"><h3>Payment</h3><div className="payment-note"><strong>Direct bank transfer</strong><p>Your order will be placed as pending payment. Transfer to each vendor and submit your payment reference.</p></div></div></section><aside className="order-summary"><h2>Order total</h2><div><span>Items</span><strong>2</strong></div><div><span>Delivery</span><strong>To be confirmed</strong></div><hr /><div className="total"><span>Total</span><strong>₦30,500</strong></div><button className="primary-button">Place order <ArrowRight size={18} /></button></aside></div></main>
+  return <RouteNoticePage
+    eyebrow="CHECKOUT"
+    title="Checkout is not available yet"
+    description="Order creation and payment confirmation are not connected to the live backend. No order or payment will be submitted."
+    backTo="/cart"
+    backLabel="Return to cart"
+  />
 }
 
 function ServicesPage() {
   const services = ['Printing', 'Laundry', 'Repairs', 'Tutoring', 'Photography', 'Tailoring']
-  return <main className="page-container"><div className="page-heading"><span className="eyebrow">LOCAL EXPERTS</span><h1>Services</h1><p>Request a quote from trusted providers near campus.</p></div><div className="service-grid">{services.map((service, index) => <motion.article key={service} whileHover={{ y: -3 }} className="service-card"><span>{String(index + 1).padStart(2, '0')}</span><h3>{service}</h3><p>View available providers and request a quote.</p><button>Explore <ArrowRight size={16} /></button></motion.article>)}</div></main>
+  return <main className="page-container"><div className="page-heading"><span className="eyebrow">LOCAL EXPERTS</span><h1>Services</h1><p>Request a quote from trusted providers near campus.</p></div><div className="service-grid">{services.map((service, index) => <motion.article key={service} whileHover={{ y: -3 }} className="service-card"><span>{String(index + 1).padStart(2, '0')}</span><h3>{service}</h3><p>View available providers and request a quote.</p><NavLink to={`/services/${service.toLowerCase()}`}>Explore <ArrowRight size={16} /></NavLink></motion.article>)}</div></main>
+}
+
+function ServiceRequestPage() {
+  const { serviceId } = useParams()
+  if (!serviceId || !['printing', 'laundry', 'repairs', 'tutoring', 'photography', 'tailoring'].includes(serviceId)) {
+    return <NotFoundPage />
+  }
+  const serviceName = serviceId ? serviceId.charAt(0).toUpperCase() + serviceId.slice(1) : 'Service'
+  return <RouteNoticePage
+    eyebrow="SERVICE REQUEST"
+    title={`${serviceName} providers`}
+    description="Provider listings and quote requests are not connected to live data yet. No service request has been submitted."
+    backTo="/services"
+    backLabel="Back to services"
+  />
 }
 
 function AccommodationPage() {
-  return <main className="page-container"><div className="page-heading"><span className="eyebrow">FIND A PLACE</span><h1>Accommodation</h1><p>Browse available properties and request an inspection.</p></div><div className="property-grid">{[1,2,3].map((item) => <article className="property-card" key={item}><div className="property-image"><img src={`https://images.unsplash.com/photo-${item === 1 ? '1560448204-e02f11c3d0e2' : item === 2 ? '1522708323590-d24dbb6b0267' : '1502672260266-1c1ef2d93688'}?auto=format&fit=crop&w=800&q=82`} alt="Accommodation" /><span>Available</span></div><div><h3>{item === 1 ? '2 bedroom flat' : item === 2 ? 'Self-contained apartment' : 'Furnished student room'}</h3><p>Gashua • Federal University area</p><strong>₦{item === 1 ? '480,000' : item === 2 ? '350,000' : '220,000'} / year</strong><button>Request inspection</button></div></article>)}</div></main>
+  return <main className="page-container"><div className="page-heading"><span className="eyebrow">FIND A PLACE</span><h1>Accommodation</h1><p>Browse available properties and request an inspection.</p></div><div className="property-grid">{[1,2,3].map((item) => <article className="property-card" key={item}><div className="property-image"><img src={`https://images.unsplash.com/photo-${item === 1 ? '1560448204-e02f11c3d0e2' : item === 2 ? '1522708323590-d24dbb6b0267' : '1502672260266-1c1ef2d93688'}?auto=format&fit=crop&w=800&q=82`} alt="Accommodation" /><span>Available</span></div><div><h3>{item === 1 ? '2 bedroom flat' : item === 2 ? 'Self-contained apartment' : 'Furnished student room'}</h3><p>Gashua • Federal University area</p><strong>₦{item === 1 ? '480,000' : item === 2 ? '350,000' : '220,000'} / year</strong><NavLink to={`/accommodation/${item}`}>Request inspection</NavLink></div></article>)}</div></main>
+}
+
+function InspectionRequestPage() {
+  const { propertyId } = useParams()
+  if (!propertyId || !['1', '2', '3'].includes(propertyId)) return <NotFoundPage />
+  return <RouteNoticePage
+    eyebrow="PROPERTY INSPECTION"
+    title={`Request an inspection${propertyId ? ` for listing ${propertyId}` : ''}`}
+    description="Property listings and inspection requests are not connected to live data yet. No inspection has been requested."
+    backTo="/accommodation"
+    backLabel="Back to accommodation"
+  />
 }
 
 function LoginPage() {
@@ -191,27 +247,15 @@ function LoginPage() {
       localStorage.setItem('fuga_demo_role', account.role)
       if (account.role === 'vendor' && account.status !== 'approved') navigate('/vendor/application-status')
       else if (account.role === 'agent' && account.status !== 'approved') navigate('/property-agent/application-status')
-      else if (account.role === 'vendor') navigate('/vendor/dashboard')
-      else if (account.role === 'agent') navigate('/property-agent/dashboard')
+      else if (account.role === 'vendor') navigate('/vendor')
+      else if (account.role === 'agent') navigate('/agent')
       else if (account.role === 'admin') navigate('/admin')
-      else navigate('/dashboard')
+      else navigate('/account')
     } else if (supabaseConfigError) {
       setError(supabaseConfigError)
       setLoading(false)
-    } else if (!email || password.length < 6) {
-      setError('Enter a valid email and password.')
-      setLoading(false)
     } else {
-      const demoRole = email.includes('vendor') ? 'vendor'
-        : email.includes('agent') ? 'agent'
-        : email.includes('admin') ? 'admin'
-        : 'customer'
-      localStorage.setItem('fuga_demo_session', 'demo-session')
-      localStorage.setItem('fuga_demo_role', demoRole)
-      if (demoRole === 'vendor') navigate('/vendor/dashboard')
-      else if (demoRole === 'agent') navigate('/property-agent/dashboard')
-      else if (demoRole === 'admin') navigate('/admin')
-      else navigate('/dashboard')
+      setError('Sign-in is unavailable until Supabase is configured.')
       setLoading(false)
     }
   }
@@ -356,8 +400,8 @@ function RegisterPage() {
         setError(signUpError.message)
         return
       }
-    } else if (supabaseConfigError) {
-      setError(supabaseConfigError)
+    } else {
+      setError(supabaseConfigError ?? 'Account creation is unavailable until Supabase is configured.')
       return
     }
 
@@ -416,11 +460,65 @@ function RegisterPage() {
 }
 
 function VendorPage() {
-  return <main className="dashboard-page"><aside className="side-nav"><Brand compact /><NavLink to="/" className="active"><LayoutDashboard size={18} /> Overview</NavLink><NavLink to="/vendor"><Package size={18} /> Products</NavLink><NavLink to="/vendor"><ShoppingBag size={18} /> Orders</NavLink><NavLink to="/vendor"><Settings size={18} /> Settings</NavLink></aside><section className="dashboard-content"><div className="dashboard-heading"><div><span className="eyebrow">VENDOR PORTAL</span><h1>Dashboard</h1></div><button className="notification"><Bell size={19} /></button></div><div className="stats-grid"><div><small>Active listings</small><strong>24</strong><span>3 added this month</span></div><div><small>New orders</small><strong>12</strong><span>5 awaiting review</span></div><div><small>Pending requests</small><strong>8</strong><span>All within deadline</span></div><div><small>Payment review</small><strong>4</strong><span>Needs your attention</span></div></div><div className="dashboard-grid"><section><h3>Recent orders</h3>{[1,2,3].map((item) => <div className="dashboard-row" key={item}><div><strong>FS-{2400 + item}</strong><small>2 items • ₦18,500</small></div><span>Payment review</span></div>)}</section><section><h3>Quick actions</h3><button><Package size={18} /> Add a product</button><button><ShoppingBag size={18} /> Manage orders</button><button><Store size={18} /> Update shop profile</button></section></div></section></main>
+  return <main className="dashboard-page"><aside className="side-nav"><Brand compact /><NavLink to="/vendor" end className={({ isActive }) => isActive ? 'active' : ''}><LayoutDashboard size={18} /> Overview</NavLink><NavLink to="/vendor/products" className={({ isActive }) => isActive ? 'active' : ''}><Package size={18} /> Products</NavLink><NavLink to="/vendor/orders" className={({ isActive }) => isActive ? 'active' : ''}><ShoppingBag size={18} /> Orders</NavLink><NavLink to="/vendor/settings" className={({ isActive }) => isActive ? 'active' : ''}><Settings size={18} /> Settings</NavLink></aside><section className="dashboard-content"><div className="dashboard-heading"><div><span className="eyebrow">VENDOR PORTAL</span><h1>Dashboard</h1></div><NavLink className="notification" to="/vendor/notifications" aria-label="Notifications"><Bell size={19} /></NavLink></div><div className="stats-grid"><div><small>Active listings</small><strong>24</strong><span>3 added this month</span></div><div><small>New orders</small><strong>12</strong><span>5 awaiting review</span></div><div><small>Pending requests</small><strong>8</strong><span>All within deadline</span></div><div><small>Payment review</small><strong>4</strong><span>Needs your attention</span></div></div><div className="dashboard-grid"><section><h3>Recent orders</h3>{[1,2,3].map((item) => <div className="dashboard-row" key={item}><div><strong>FS-{2400 + item}</strong><small>2 items • ₦18,500</small></div><span>Payment review</span></div>)}</section><section><h3>Quick actions</h3><NavLink className="dashboard-action" to="/vendor/products"><Package size={18} /> Add a product</NavLink><NavLink className="dashboard-action" to="/vendor/orders"><ShoppingBag size={18} /> Manage orders</NavLink><NavLink className="dashboard-action" to="/vendor/settings"><Store size={18} /> Update shop profile</NavLink></section></div></section></main>
 }
 
 function AdminPage() {
-  return <main className="dashboard-page"><aside className="side-nav"><Brand compact /><NavLink to="/admin" className="active"><LayoutDashboard size={18} /> Overview</NavLink><NavLink to="/admin"><Users size={18} /> Vendors</NavLink><NavLink to="/admin"><Package size={18} /> Listings</NavLink><NavLink to="/admin"><ShoppingBag size={18} /> Orders</NavLink><NavLink to="/admin"><Bell size={18} /> Complaints</NavLink></aside><section className="dashboard-content"><div className="dashboard-heading"><div><span className="eyebrow">ADMINISTRATION</span><h1>Platform overview</h1></div><button className="notification"><Bell size={19} /></button></div><div className="stats-grid"><div><small>Pending vendors</small><strong>7</strong><span>Review required</span></div><div><small>Open complaints</small><strong>5</strong><span>2 high priority</span></div><div><small>Active listings</small><strong>186</strong><span>Across 42 vendors</span></div><div><small>Today's orders</small><strong>32</strong><span>₦284,500 value</span></div></div><div className="dashboard-grid"><section><h3>Review queue</h3>{['Horizon Supplies', 'Campus Print House', 'Gashua Home Store'].map((name) => <div className="dashboard-row" key={name}><div><strong>{name}</strong><small>Vendor application</small></div><button>Review</button></div>)}</section><section><h3>Platform activity</h3>{['Listing hidden', 'Payment confirmed', 'Complaint resolved'].map((activity) => <div className="activity-row" key={activity}><span /><div><strong>{activity}</strong><small>Today, 10:42 AM</small></div></div>)}</section></div></section></main>
+  const navigate = useNavigate()
+  return <main className="dashboard-page"><aside className="side-nav"><Brand compact /><NavLink to="/admin" end className={({ isActive }) => isActive ? 'active' : ''}><LayoutDashboard size={18} /> Overview</NavLink><NavLink to="/admin/vendors" className={({ isActive }) => isActive ? 'active' : ''}><Users size={18} /> Vendors</NavLink><NavLink to="/admin/listings" className={({ isActive }) => isActive ? 'active' : ''}><Package size={18} /> Listings</NavLink><NavLink to="/admin/orders" className={({ isActive }) => isActive ? 'active' : ''}><ShoppingBag size={18} /> Orders</NavLink><NavLink to="/admin/complaints" className={({ isActive }) => isActive ? 'active' : ''}><Bell size={18} /> Complaints</NavLink></aside><section className="dashboard-content"><div className="dashboard-heading"><div><span className="eyebrow">ADMINISTRATION</span><h1>Platform overview</h1></div><NavLink className="notification" to="/admin/notifications" aria-label="Notifications"><Bell size={19} /></NavLink></div><div className="stats-grid"><div><small>Pending vendors</small><strong>7</strong><span>Review required</span></div><div><small>Open complaints</small><strong>5</strong><span>2 high priority</span></div><div><small>Active listings</small><strong>186</strong><span>Across 42 vendors</span></div><div><small>Today's orders</small><strong>32</strong><span>₦284,500 value</span></div></div><div className="dashboard-grid"><section><h3>Review queue</h3>{['Horizon Supplies', 'Campus Print House', 'Gashua Home Store'].map((name) => <div className="dashboard-row" key={name}><div><strong>{name}</strong><small>Vendor application</small></div><button onClick={() => navigate('/admin/vendors')}>Review</button></div>)}</section><section><h3>Platform activity</h3>{['Listing hidden', 'Payment confirmed', 'Complaint resolved'].map((activity) => <div className="activity-row" key={activity}><span /><div><strong>{activity}</strong><small>Today, 10:42 AM</small></div></div>)}</section></div></section></main>
+}
+
+function RouteNoticePage({ eyebrow, title, description, backTo, backLabel }: {
+  eyebrow: string
+  title: string
+  description: string
+  backTo: string
+  backLabel: string
+}) {
+  return (
+    <main className="page-container">
+      <section className="route-notice">
+        <span className="eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        <p>{description}</p>
+        <NavLink className="primary-button route-notice-link" to={backTo}>{backLabel}</NavLink>
+      </section>
+    </main>
+  )
+}
+
+function DashboardSectionPage({ title, role, dashboardPath }: {
+  title: string
+  role: string
+  dashboardPath: string
+}) {
+  return <RouteNoticePage
+    eyebrow={role}
+    title={title}
+    description="This route is available, but this section is not connected to live data yet. No account data was changed."
+    backTo={dashboardPath}
+    backLabel={`Back to ${role.toLowerCase()}`}
+  />
+}
+
+function ApplicationStatusPage({ accountType }: { accountType: 'vendor' | 'property agent' }) {
+  return <RouteNoticePage
+    eyebrow="APPLICATION STATUS"
+    title={`${accountType === 'vendor' ? 'Vendor' : 'Property agent'} application`}
+    description="Live application status is not available yet. Please sign in later; this page does not claim that an application was submitted or approved."
+    backTo="/login"
+    backLabel="Return to sign in"
+  />
+}
+
+function AgentApplicationPage() {
+  return <RouteNoticePage
+    eyebrow="PROPERTY AGENT APPLICATION"
+    title="Apply to list accommodation"
+    description="Property-agent applications are not connected to the live review workflow yet. No application has been submitted."
+    backTo="/help"
+    backLabel="Visit help"
+  />
 }
 
 function CustomerProtected({ children }: { children: ReactNode }) {
@@ -458,33 +556,46 @@ function OrdersPage() {
     <main className="page-container">
       <div className="page-heading"><span className="eyebrow">ORDER HISTORY</span><h1>Your orders</h1><p>Track payment, fulfilment and collection status.</p></div>
       <div className="orders-list">
-        {[['FS-2402','Payment review','₦18,500','2 items'],['FS-2398','Ready for collection','₦12,000','1 item'],['FS-2381','Completed','₦30,500','3 items']].map(([id,status,total,items]) => <article className="order-row" key={id}><div><strong>{id}</strong><small>{items}</small></div><div><strong>{total}</strong><small>{status}</small></div><button>View details <ChevronRight size={16} /></button></article>)}
+        {[['FS-2402','Payment review','₦18,500','2 items'],['FS-2398','Ready for collection','₦12,000','1 item'],['FS-2381','Completed','₦30,500','3 items']].map(([id,status,total,items]) => <article className="order-row" key={id}><div><strong>{id}</strong><small>{items}</small></div><div><strong>{total}</strong><small>{status}</small></div><NavLink to={`/orders/${id}`}>View details <ChevronRight size={16} /></NavLink></article>)}
       </div>
     </main>
   )
 }
 
+function OrderDetailsPage() {
+  const { orderId } = useParams()
+  return <RouteNoticePage
+    eyebrow="ORDER DETAILS"
+    title={orderId ? `Order ${orderId}` : 'Order details'}
+    description="Live order details are not connected yet. No transaction data is displayed on this page."
+    backTo="/orders"
+    backLabel="Back to orders"
+  />
+}
+
 function VendorApplicationPage() {
-  const [submitted, setSubmitted] = useState(false)
-  return (
-    <main className="page-container">
-      <div className="page-heading"><span className="eyebrow">SELL ON FUGA STORE</span><h1>Vendor application</h1><p>Submit business and bank information for administrator review.</p></div>
-      {submitted ? <div className="application-success"><div className="success-mark">✓</div><h2>Application submitted</h2><p>You can view verification updates from your account dashboard.</p></div> :
-      <form className="vendor-form" onSubmit={(event) => { event.preventDefault(); setSubmitted(true) }}>
-        <div className="form-card"><h3>Business information</h3><div className="form-grid"><label>Business name<input required placeholder="Registered or trading name" /></label><label>Business category<select required defaultValue=""><option value="" disabled>Select category</option><option>Electronics</option><option>Fashion</option><option>Home supplies</option><option>Services</option></select></label><label>Contact email<input required type="email" placeholder="business@example.com" /></label><label>Phone number<input required type="tel" placeholder="+234" /></label></div></div>
-        <div className="form-card"><h3>Bank details for direct payment</h3><div className="form-grid"><label>Account name<input required /></label><label>Account number<input required inputMode="numeric" /></label><label>Bank name<input required /></label><label>Verification notes<textarea placeholder="Additional information for review" /></label></div></div>
-        <button className="primary-button" type="submit">Submit application <ArrowRight size={18} /></button>
-      </form>}
-    </main>
-  )
+  return <RouteNoticePage
+    eyebrow="SELL ON FUGA STORE"
+    title="Vendor application"
+    description="Vendor applications are not connected to the live review workflow yet. No business or bank details have been collected or submitted."
+    backTo="/help"
+    backLabel="Visit help"
+  />
 }
 
 function AgentDashboard() {
-  return <main className="dashboard-page"><aside className="side-nav"><Brand compact /><NavLink to="/agent" className="active"><House size={18} /> Properties</NavLink><NavLink to="/agent"><LayoutDashboard size={18} /> Inspections</NavLink><NavLink to="/agent"><Bell size={18} /> Notices</NavLink><NavLink to="/agent"><Settings size={18} /> Settings</NavLink></aside><section className="dashboard-content"><div className="dashboard-heading"><div><span className="eyebrow">PROPERTY AGENT</span><h1>Agent dashboard</h1></div><button className="notification"><Bell size={19} /></button></div><div className="stats-grid"><div><small>Active properties</small><strong>12</strong><span>4 available</span></div><div><small>Inspection requests</small><strong>6</strong><span>2 awaiting response</span></div><div><small>Confirmed visits</small><strong>4</strong><span>This week</span></div><div><small>Inspection fees</small><strong>₦18,000</strong><span>Direct agent payment</span></div></div><div className="dashboard-grid"><section><h3>Upcoming inspections</h3>{['Gashua Central Flat','Campus View Apartment','Student Lodge'].map((name) => <div className="dashboard-row" key={name}><div><strong>{name}</strong><small>Friday • 10:30 AM</small></div><button>Manage</button></div>)}</section><section><h3>Property actions</h3><button><House size={18} /> Add property</button><button><LayoutDashboard size={18} /> Manage listings</button><button><Bell size={18} /> View requests</button></section></div></section></main>
+  const navigate = useNavigate()
+  return <main className="dashboard-page"><aside className="side-nav"><Brand compact /><NavLink to="/agent" end className={({ isActive }) => isActive ? 'active' : ''}><LayoutDashboard size={18} /> Overview</NavLink><NavLink to="/agent/properties" className={({ isActive }) => isActive ? 'active' : ''}><House size={18} /> Properties</NavLink><NavLink to="/agent/inspections" className={({ isActive }) => isActive ? 'active' : ''}><LayoutDashboard size={18} /> Inspections</NavLink><NavLink to="/agent/notices" className={({ isActive }) => isActive ? 'active' : ''}><Bell size={18} /> Notices</NavLink><NavLink to="/agent/settings" className={({ isActive }) => isActive ? 'active' : ''}><Settings size={18} /> Settings</NavLink></aside><section className="dashboard-content"><div className="dashboard-heading"><div><span className="eyebrow">PROPERTY AGENT</span><h1>Agent dashboard</h1></div><NavLink className="notification" to="/agent/notifications" aria-label="Notifications"><Bell size={19} /></NavLink></div><div className="stats-grid"><div><small>Active properties</small><strong>12</strong><span>4 available</span></div><div><small>Inspection requests</small><strong>6</strong><span>2 awaiting response</span></div><div><small>Confirmed visits</small><strong>4</strong><span>This week</span></div><div><small>Inspection fees</small><strong>₦18,000</strong><span>Direct agent payment</span></div></div><div className="dashboard-grid"><section><h3>Upcoming inspections</h3>{['Gashua Central Flat','Campus View Apartment','Student Lodge'].map((name) => <div className="dashboard-row" key={name}><div><strong>{name}</strong><small>Friday • 10:30 AM</small></div><button onClick={() => navigate('/agent/inspections')}>Manage</button></div>)}</section><section><h3>Property actions</h3><NavLink className="dashboard-action" to="/agent/properties"><House size={18} /> Add property</NavLink><NavLink className="dashboard-action" to="/agent/properties"><LayoutDashboard size={18} /> Manage listings</NavLink><NavLink className="dashboard-action" to="/agent/inspections"><Bell size={18} /> View requests</NavLink></section></div></section></main>
 }
 
 function HelpPage() {
-  return <main className="page-container"><div className="page-heading"><span className="eyebrow">SUPPORT CENTRE</span><h1>How can we help?</h1></div><div className="help-grid">{['Place an order', 'Become a vendor', 'Request a service', 'Report a listing'].map((item) => <article key={item}><House size={22} /><h3>{item}</h3><p>Read guidance or contact the FUGA Store support team.</p><button>Learn more <ArrowRight size={16} /></button></article>)}</div></main>
+  const links = [
+    { title: 'Place an order', description: 'Browse products currently listed in the marketplace.', to: '/marketplace', label: 'Browse products' },
+    { title: 'Become a vendor', description: 'Read about the vendor application process.', to: '/vendor/apply', label: 'Vendor application' },
+    { title: 'Request a service', description: 'Explore available service categories.', to: '/services', label: 'Explore services' },
+    { title: 'Report a listing', description: 'Reporting tools are not connected to live support yet.', to: '/help/report-listing', label: 'Reporting information' },
+  ]
+  return <main className="page-container"><div className="page-heading"><span className="eyebrow">SUPPORT CENTRE</span><h1>How can we help?</h1></div><div className="help-grid">{links.map((item) => <article key={item.title}><House size={22} /><h3>{item.title}</h3><p>{item.description}</p><NavLink to={item.to}>{item.label} <ArrowRight size={16} /></NavLink></article>)}</div></main>
 }
 
 function PublicInfoPage({ type }: { type: 'about' | 'terms' | 'privacy' }) {
@@ -524,7 +635,7 @@ function NotFoundPage() {
 }
 
 function BottomNav() {
-  return <nav className="bottom-nav" aria-label="Mobile navigation"><NavLink to="/"><Home size={20} /><span>Home</span></NavLink><NavLink to="/marketplace"><Search size={20} /><span>Browse</span></NavLink><NavLink to="/cart"><ShoppingCart size={20} /><span>Cart</span></NavLink><NavLink to="/login"><UserRound size={20} /><span>Account</span></NavLink></nav>
+  return <nav className="bottom-nav" aria-label="Mobile navigation"><NavLink to="/"><Home size={20} /><span>Home</span></NavLink><NavLink to="/marketplace"><Search size={20} /><span>Browse</span></NavLink><NavLink to="/cart"><ShoppingCart size={20} /><span>Cart</span></NavLink><NavLink to="/account"><UserRound size={20} /><span>Account</span></NavLink></nav>
 }
 
 export default function App() {
@@ -533,37 +644,55 @@ export default function App() {
       <div className="app-shell">
         {supabaseConfigError && <div className="backend-config-warning" role="alert">{supabaseConfigError} Public browsing remains available, but sign-in and registration are disabled until this is corrected.</div>}
         <Routes>
-          <Route path="/vendor" element={<><Header /><RoleProtected role="vendor"><VendorPage /></RoleProtected><Footer /></>} />
-          <Route path="/vendor/apply" element={<><Header /><VendorApplicationPage /><Footer /></>} />
-          <Route path="/agent" element={<><Header /><RoleProtected role="agent"><AgentDashboard /></RoleProtected><Footer /></>} />
-          <Route path="/admin" element={<><Header /><RoleProtected role="admin"><AdminPage /></RoleProtected><Footer /></>} />
-          <Route path="*" element={
-            <>
-              <Header />
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/marketplace" element={<MarketplacePage />} />
-                <Route path="/product/:id" element={<ProductPage />} />
-                <Route path="/cart" element={<CartPage />} />
-                <Route path="/checkout" element={<CustomerProtected><CheckoutPage /></CustomerProtected>} />
-                <Route path="/account" element={<CustomerProtected><CustomerDashboard /></CustomerProtected>} />
-                <Route path="/orders" element={<CustomerProtected><OrdersPage /></CustomerProtected>} />
-                <Route path="/services" element={<ServicesPage />} />
-                <Route path="/accommodation" element={<AccommodationPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route path="/verify-email" element={<VerifyEmailPage />} />
-                <Route path="/help" element={<HelpPage />} />
-                <Route path="/about" element={<PublicInfoPage type="about" />} />
-                <Route path="/terms" element={<PublicInfoPage type="terms" />} />
-                <Route path="/privacy" element={<PublicInfoPage type="privacy" />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-              <Footer />
-            </>
-          } />
+          {legacyRouteRedirects.map(({ path, destination }) => (
+            <Route key={path} path={path} element={<Navigate to={destination} replace />} />
+          ))}
+          <Route element={<PageLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/marketplace" element={<MarketplacePage />} />
+            <Route path="/product/:id" element={<ProductPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CustomerProtected><CheckoutPage /></CustomerProtected>} />
+            <Route path="/account" element={<CustomerProtected><CustomerDashboard /></CustomerProtected>} />
+            <Route path="/orders" element={<CustomerProtected><OrdersPage /></CustomerProtected>} />
+            <Route path="/orders/:orderId" element={<CustomerProtected><OrderDetailsPage /></CustomerProtected>} />
+            <Route path="/services" element={<ServicesPage />} />
+            <Route path="/services/:serviceId" element={<ServiceRequestPage />} />
+            <Route path="/accommodation" element={<AccommodationPage />} />
+            <Route path="/accommodation/:propertyId" element={<InspectionRequestPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/help/report-listing" element={<RouteNoticePage eyebrow="SUPPORT" title="Report a listing" description="Listing reports are not connected to the live support workflow yet. No report has been submitted." backTo="/help" backLabel="Back to help" />} />
+            <Route path="/about" element={<PublicInfoPage type="about" />} />
+            <Route path="/terms" element={<PublicInfoPage type="terms" />} />
+            <Route path="/privacy" element={<PublicInfoPage type="privacy" />} />
+            <Route path="/vendor" element={<RoleProtected role="vendor"><VendorPage /></RoleProtected>} />
+            <Route path="/vendor/apply" element={<VendorApplicationPage />} />
+            <Route path="/vendor/application-status" element={<ApplicationStatusPage accountType="vendor" />} />
+            <Route path="/vendor/products" element={<RoleProtected role="vendor"><DashboardSectionPage role="Vendor dashboard" title="Products" dashboardPath="/vendor" /></RoleProtected>} />
+            <Route path="/vendor/orders" element={<RoleProtected role="vendor"><DashboardSectionPage role="Vendor dashboard" title="Orders" dashboardPath="/vendor" /></RoleProtected>} />
+            <Route path="/vendor/settings" element={<RoleProtected role="vendor"><DashboardSectionPage role="Vendor dashboard" title="Shop settings" dashboardPath="/vendor" /></RoleProtected>} />
+            <Route path="/vendor/notifications" element={<RoleProtected role="vendor"><DashboardSectionPage role="Vendor dashboard" title="Notifications" dashboardPath="/vendor" /></RoleProtected>} />
+            <Route path="/agent" element={<RoleProtected role="agent"><AgentDashboard /></RoleProtected>} />
+            <Route path="/agent/properties" element={<RoleProtected role="agent"><DashboardSectionPage role="Property agent dashboard" title="Properties" dashboardPath="/agent" /></RoleProtected>} />
+            <Route path="/agent/inspections" element={<RoleProtected role="agent"><DashboardSectionPage role="Property agent dashboard" title="Inspections" dashboardPath="/agent" /></RoleProtected>} />
+            <Route path="/agent/notices" element={<RoleProtected role="agent"><DashboardSectionPage role="Property agent dashboard" title="Notices" dashboardPath="/agent" /></RoleProtected>} />
+            <Route path="/agent/settings" element={<RoleProtected role="agent"><DashboardSectionPage role="Property agent dashboard" title="Settings" dashboardPath="/agent" /></RoleProtected>} />
+            <Route path="/agent/notifications" element={<RoleProtected role="agent"><DashboardSectionPage role="Property agent dashboard" title="Notifications" dashboardPath="/agent" /></RoleProtected>} />
+            <Route path="/property-agent/apply" element={<AgentApplicationPage />} />
+            <Route path="/property-agent/application-status" element={<ApplicationStatusPage accountType="property agent" />} />
+            <Route path="/admin" element={<RoleProtected role="admin"><AdminPage /></RoleProtected>} />
+            <Route path="/admin/vendors" element={<RoleProtected role="admin"><DashboardSectionPage role="Admin dashboard" title="Vendor review" dashboardPath="/admin" /></RoleProtected>} />
+            <Route path="/admin/listings" element={<RoleProtected role="admin"><DashboardSectionPage role="Admin dashboard" title="Listings" dashboardPath="/admin" /></RoleProtected>} />
+            <Route path="/admin/orders" element={<RoleProtected role="admin"><DashboardSectionPage role="admin dashboard" title="Orders" dashboardPath="/admin" /></RoleProtected>} />
+            <Route path="/admin/complaints" element={<RoleProtected role="admin"><DashboardSectionPage role="Admin dashboard" title="Complaints" dashboardPath="/admin" /></RoleProtected>} />
+            <Route path="/admin/notifications" element={<RoleProtected role="admin"><DashboardSectionPage role="Admin dashboard" title="Notifications" dashboardPath="/admin" /></RoleProtected>} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
         </Routes>
         <BottomNav />
       </div>
