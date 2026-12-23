@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+# FUGA STORE
+React, TypeScript, Vite and Supabase.
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Run
+    npm install
+    npm run dev
+    npm test
+`.env` needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (publishable key only, never the service-role key).
 
-Currently, two official plugins are available:
+The homepage and matching category/search pages include a local demo catalog with five illustrative gallery views per listing. Demo content is not written to Supabase and cannot be purchased or booked.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Supabase setup
+- Auth URL settings: add local and live addresses as redirect URLs, ending in `/**`.
+- Google sign-in: create a Web OAuth client with redirect URI https://pmjpwbdmhwypbkqwrswg.supabase.co/auth/v1/callback and add its ID and secret to the Google provider.
+- First admin, after registering (SQL editor):
+  `insert into public.user_roles(user_id,role,status) select id,'admin','approved' from auth.users where email='YOUR_EMAIL';`
 
-## React Compiler
+## Database changes
+They are recorded in Supabase migration history. Save them into this repository:
+`npx supabase link --project-ref pmjpwbdmhwypbkqwrswg` then `npx supabase migration fetch`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Deploy
+Import the repository into Vercel (Vite preset) and add the two variables.
 
-## Expanding the Oxlint configuration
+Set `VITE_MAINTENANCE=true` to show the maintenance page.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Free Supabase plan
+- **Email:** the built-in sender only reaches project team members and is for testing. Add custom SMTP (for example Brevo) under Authentication before real users register.
+- **Pausing:** a project with no activity for a week is paused. Restore it from the dashboard.
+- **Backups:** none are automatic. Export regularly with `supabase db dump`, and download storage files separately.
+- **Limits:** 500 MB database, 1 GB files. The admin dashboard shows usage.
