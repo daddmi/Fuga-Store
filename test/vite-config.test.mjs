@@ -25,7 +25,7 @@ test('incomplete Supabase configuration is reported', () => {
   )
 })
 
-test('valid Supabase URLs and missing optional demo configuration are accepted', () => {
+test('valid Supabase URLs and missing optional configuration are accepted', () => {
   assert.equal(getSupabaseConfigError('https://project.supabase.co', 'anon-key'), null)
   assert.equal(getSupabaseConfigError(undefined, undefined), null)
 })

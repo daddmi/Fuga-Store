@@ -7,7 +7,7 @@ React, TypeScript, Vite and Supabase.
     npm test
 `.env` needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (publishable key only, never the service-role key).
 
-The homepage and matching category/search pages include a local demo catalog with five illustrative gallery views per listing. Demo content is not written to Supabase and cannot be purchased or booked.
+The website's legal pages mirror the owner-provided handbook and remain drafts, not effective policies, until the operator details, unresolved decisions and Nigerian legal review are complete.
 
 ## Supabase setup
 - Auth URL settings: add local and live addresses as redirect URLs, ending in `/**`.
