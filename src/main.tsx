@@ -70,6 +70,26 @@ useEffect(()=>{db.auth.getSession().then(async({data:{session}})=>{if(!session)r
 useEffect(()=>{setOpen(false);window.scrollTo(0,0)
 const t=setTimeout(()=>{const h=pathname==='/'?'':document.querySelector('h1')?.textContent;document.title=h?h+' | FUGA STORE':'FUGA STORE: products, services and properties'},600);return()=>clearTimeout(t)},[pathname])
 useEffect(()=>{const k=(e:KeyboardEvent)=>e.key==='Escape'&&setOpen(false);addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[])
+useEffect(()=>{
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return
+  const main=document.querySelector('#main')
+  if(!main)return
+  const selector='main > section:not(.hero), main > .dashboard-background, .listing-grid > li, .dashboard-content'
+  const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{
+    if(entry.isIntersecting){entry.target.classList.add('is-revealed');reveal.unobserve(entry.target)}
+  }),{threshold:.08,rootMargin:'0px 0px -24px 0px'})
+  const watch=(element:Element)=>{element.classList.add('reveal-item');reveal.observe(element)}
+  const observe=(root:ParentNode)=>{
+    if(root instanceof Element&&root.matches(selector))watch(root)
+    root.querySelectorAll(selector).forEach(watch)
+  }
+  const changes=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
+    if(node instanceof Element)observe(node)
+  })))
+  observe(main)
+  changes.observe(main,{childList:true,subtree:true})
+  return()=>{changes.disconnect();reveal.disconnect()}
+},[pathname])
 return <><a className="skip" href="#main">Skip to content</a>
 <div className="topline"><div className="wrap"><span>Federal University Gashua</span><Link to="/help">Need help?</Link></div></div>
 <header><div className="wrap bar"><Link className="brand" to="/"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="58" height="58"/><span><strong>FUGA STORE</strong><small>Shop · Sell · Service · Rent</small></span></Link>

@@ -47,4 +47,15 @@ describe('product purchase',()=>{
     expect(await screen.findByText(/Only 1 more available/)).toBeTruthy()
     expect(JSON.parse(localStorage.getItem('cart')??'[]')[0].qty).toBe(1)
   })
+
+  it('shows an animated confirmation after a successful cart update',async()=>{
+    render(<MemoryRouter><Buy item={{id:'product-2',stock_on_hand:2}}/></MemoryRouter>)
+
+    fireEvent.click(screen.getByRole('button',{name:'Add to cart'}))
+
+    const status=await screen.findByRole('status')
+    expect(status.classList.contains('is-success')).toBe(true)
+    expect(status.querySelector('.feedback-check')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('cart')??'[]')[0].id).toBe('product-2')
+  })
 })

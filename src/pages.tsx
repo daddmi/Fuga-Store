@@ -13,6 +13,7 @@ property:{table:'properties',live:'published',price:'rent_kobo',list:'/accommoda
 type Kind=keyof typeof kinds
 type Row=Record<string,any>
 const price=(k:Kind,r:Row)=>r[kinds[k].price]==null?'Price by quotation':naira(r[kinds[k].price])
+function ListingSkeletons({label}:{label:string}){return <><p className="sr-only" role="status">{label}</p><ul className="grid listing-grid skeleton-grid" aria-hidden="true">{Array.from({length:3},(_,i)=><li className="listing-skeleton" key={i}><div className="skeleton-photo skel"/><div className="listing-meta"><span className="skeleton-line skel"/><span className="skeleton-line skel"/><span className="skeleton-line skel"/></div></li>)}</ul></>}
 
 export function List({kind}:{kind:Kind}){
 const c=kinds[kind],{slug}=useParams(),go=useNavigate(),[p,setP]=useSearchParams()
@@ -44,7 +45,7 @@ return <section className="wrap listing-page"><div className="listing-heading"><
 <label>Sort<select value={sort} onChange={e=>set('sort',e.target.value)}><option value="new">Newest</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></label>
 {kind==='product'&&<label><input type="checkbox" checked={!!stock} onChange={e=>set('stock',e.target.checked?'1':'')}/> In stock only</label>}
 <Link to={c.list}>Clear filters</Link></details></div>
-{state==='loading'&&<p role="status">Loading listings</p>}
+{state==='loading'&&<ListingSkeletons label="Loading listings"/>}
 {state==='error'&&<p role="alert">Listings did not load. <button onClick={()=>setTries(tries+1)}>Try again</button></p>}
 {state==='ok'&&!rows.length&&<p>{q||max||stock||slug?'No listings match these filters.':c.none}</p>}
 {state==='ok'&&<ul className="grid listing-grid">{rows.map(r=><li key={r.id}><Link to={`${c.base}/${r.id}`}><div className="listing-image">{img[r.id]?<img src={pic(img[r.id])} alt="" loading="lazy"/>:<span>{kind==='product'?'Product':kind==='service'?'Service':'Property'}</span>}</div><div className="listing-meta"><h3>{r.title}</h3><span>{names[r.vendor_id??r.agent_id]??'Verified campus listing'}</span><strong>{price(kind,r)}</strong>
@@ -108,15 +109,15 @@ return <section className="auth-page"><div className="auth-layout">
 {(mode==='login'||mode==='reset')&&<Link to="/forgot-password">{mode==='login'?'Forgot password?':'Request a new reset link'}</Link>}</div></div></div></section>}
 
 
-export function Featured(){const [rows,setRows]=useState<Row[]>([]),[images,setImages]=useState<Row>({})
+export function Featured(){const [rows,setRows]=useState<Row[]>([]),[images,setImages]=useState<Row>({}),[loading,setLoading]=useState(true)
 useEffect(()=>{let current=true
-db.from('featured_products').select('products(*)').limit(6).then(r=>{if(current)setRows((r.data??[]).map((x:Row)=>x.products).filter((p:Row|null)=>p?.status==='available'))})
+db.from('featured_products').select('products(*)').limit(6).then(r=>{if(current){setRows((r.data??[]).map((x:Row)=>x.products).filter((p:Row|null)=>p?.status==='available'));setLoading(false)}})
 return()=>{current=false}},[])
 useEffect(()=>{if(!rows.length)return
 let current=true;const [table,col]=TABLES.products
 db.from(table).select('*').in(col,rows.map(r=>r.id)).order('sort_order').then(r=>{if(!current)return;const m:Row={};for(const image of (r.data??[]).sort((a,b)=>+b.is_primary-+a.is_primary))m[image[col]]??=image.storage_path;setImages(m)})
 return()=>{current=false}},[rows])
-return <div className="wrap"><div className="section-heading"><div><span className="eyebrow">Listed by campus sellers</span><h2>Featured on FUGA</h2></div><Link to="/marketplace">Browse all <span aria-hidden="true">→</span></Link></div>{rows.length?<ul className="grid">{rows.map(p=><li key={p.id}><Link to={'/product/'+p.id}><div className="listing-image">{images[p.id]?<img src={pic(images[p.id])} alt="" loading="lazy"/>:<span>Photo not available</span>}</div><div className="listing-meta"><h3>{p.title}</h3><span>Campus listing</span><strong>{naira(p.price_kobo)}</strong></div></Link></li>)}</ul>:<div className="empty-featured"><p>Featured products will appear here when sellers have listings to highlight.</p><Link className="btn btn-primary" to="/marketplace">Browse marketplace</Link></div>}</div>}
+return <div className="wrap"><div className="section-heading"><div><span className="eyebrow">Listed by campus sellers</span><h2>Featured on FUGA</h2></div><Link to="/marketplace">Browse all <span aria-hidden="true">→</span></Link></div>{loading?<ListingSkeletons label="Loading featured products"/>:rows.length?<ul className="grid listing-grid">{rows.map(p=><li key={p.id}><Link to={'/product/'+p.id}><div className="listing-image">{images[p.id]?<img src={pic(images[p.id])} alt="" loading="lazy"/>:<span>Photo not available</span>}</div><div className="listing-meta"><h3>{p.title}</h3><span>Campus listing</span><strong>{naira(p.price_kobo)}</strong></div></Link></li>)}</ul>:<div className="empty-featured"><p>Featured products will appear here when sellers have listings to highlight.</p><Link className="btn btn-primary" to="/marketplace">Browse marketplace</Link></div>}</div>}
 export function HeroPhoto(){const [photo,setPhoto]=useState<{id:string,title:string,path:string}|null>(null)
 useEffect(()=>{let current=true
 ;(async()=>{const {data}=await db.from('featured_products').select('products(id,title,status)').limit(6)

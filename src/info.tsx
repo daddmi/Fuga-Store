@@ -92,7 +92,7 @@ if(error)return setMsg(error.code==='P0001'?error.message:'Not sent. Check your 
 return <section className="wrap support-page"><div className="page-heading"><span className="eyebrow">We’re here to help</span><h1>Contact our team</h1><p>Send us a message and our campus support team will get back to you.</p></div><form onSubmit={send}><label>Name<input name="name" minLength={2} maxLength={80} required/></label><label>Email<input name="email" type="email" maxLength={120} required/></label><label>Message<textarea name="message" minLength={10} maxLength={2000} required/></label><input name="website" tabIndex={-1} autoComplete="off" hidden/><button className="btn" disabled={busy}>{busy?'Sending':'Send message'}</button></form><p className="status-message" role="status">{msg}</p></section>}
 const read=():any[]=>{try{return JSON.parse(localStorage.getItem('cart')||'[]')}catch{return []}}
 const write=(c:any[])=>{try{localStorage.setItem('cart',JSON.stringify(c));return true}catch{return false}}
-export function Buy({item}:{item:any}){const [msg,setMsg]=useState(''),[areas,setAreas]=useState<any[]>([]),[quantity,setQuantity]=useState(1)
+export function Buy({item}:{item:any}){const [msg,setMsg]=useState(''),[areas,setAreas]=useState<any[]>([]),[quantity,setQuantity]=useState(1),[saved,setSaved]=useState(false)
 useEffect(()=>{db.from('vendor_delivery_fees').select('area,fee_kobo').eq('vendor_id',item.vendor_id).order('fee_kobo').then(r=>setAreas(r.data??[]))},[item.vendor_id])
 function add(){const amount=Number(quantity),stock=Number(item.stock_on_hand),cart=read(),existing=cart.find(i=>i.id===item.id)
 if(!Number.isInteger(amount)||amount<1)return setMsg('Enter a quantity of at least one.')
@@ -105,9 +105,16 @@ if(existing)existing.qty+=amount
 else cart.push({id:item.id,title:item.title,price:item.price_kobo,qty:amount,stock})
 if(!write(cart))return setMsg('The cart could not be saved. Check your browser storage and try again.')
 setMsg('Added to cart.')}
+async function favorite(){const {data:{user}}=await db.auth.getUser()
+if(!user)return setMsg('Sign in to save favourites.')
+const {error}=await db.from('product_favourites').upsert({customer_id:user.id,product_id:item.id},{ignoreDuplicates:true})
+if(!error)setSaved(true)
+setMsg(error?'Not saved. Try again.':'Saved to favourites.')}
 return <><p>{areas.length?`Campus collection, or delivery to ${areas.map(x=>`${x.area} (${naira(x.fee_kobo)})`).join(', ')}`:'Campus collection only'}</p>
 <label>Quantity<input type="number" min="1" max={item.stock_on_hand} step="1" value={quantity} disabled={item.stock_on_hand<1} onChange={e=>setQuantity(Number(e.target.value))}/></label>
-<button className="btn" disabled={item.stock_on_hand<1} onClick={add}>Add to cart</button> <button className="btn-secondary" onClick={async()=>{const {data:{user}}=await db.auth.getUser();if(!user)return setMsg('Sign in to save favourites.');const {error}=await db.from('product_favourites').upsert({customer_id:user.id,product_id:item.id},{ignoreDuplicates:true});setMsg(error?'Not saved. Try again.':'Saved to favourites.')}}>Save to favourites</button><p role="status">{msg} <Link to="/cart">View cart</Link></p></>}
+<button className="btn" disabled={item.stock_on_hand<1} onClick={add}>Add to cart</button>
+<button className={`btn-secondary favourite-action${saved?' is-saved':''}`} type="button" aria-pressed={saved} onClick={favorite}><svg className="favourite-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>{saved?'Saved to favourites':'Save to favourites'}</button>
+<p className={`status-message cart-feedback${msg==='Added to cart.'?' is-success':''}`} role="status" aria-live="polite">{msg}{msg==='Added to cart.'&&<span className="feedback-check" aria-hidden="true">✓</span>} <Link to="/cart">View cart</Link></p></>}
 export function Cart(){const [c,setC]=useState(read),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[groups,setGroups]=useState<any[]>([]),[pick,setPick]=useState<Record<string,string>>({}),[address,setAddress]=useState(''),[tries,setTries]=useState(0),go=useNavigate()
 const save=(n:any[])=>{if(!write(n))return setMsg('The cart could not be saved. Check your browser storage and try again.');setC(n);setMsg('')}
 useEffect(()=>{if(!c.length)return setGroups([]);(async()=>{const p=await db.from('products').select('vendor_id').in('id',c.map(i=>i.id)),ids=[...new Set((p.data??[]).map(x=>x.vendor_id))]
