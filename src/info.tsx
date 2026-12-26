@@ -63,7 +63,26 @@ complaints:['Complaints and Moderation',[
 'Start with the relevant order, service or property page and submit a complaint with a reference, description and desired outcome. You can also use the official support channel [contact]. Share only relevant evidence.',
 'Complaint statuses are Pending, Under Review, Resolved and Rejected. Admins may request clarification, review records and communicate an outcome. A resolved status should explain what was done; a rejected status should give a reason where appropriate. A support request does not remove your right to approach a regulator or court.',
 'Administrators may restrict accounts or hide listings where needed to protect users. Record the reason, actor and time. Provide a route to request review. Admins must not disclose private bank or identity information to unrelated users. Publish actual support hours and response targets only after approval.']]}
-export function Doc({id}:{id:string}){const [t,ps]=DOCS[id];return <section className="wrap legal-page"><div className="page-heading"><span className="eyebrow">FUGA STORE policies</span><h1>{t}</h1></div><p className="legal-notice"><strong>Draft 1.0, 24 December 2026. For owner and Nigerian legal review; not yet in effect. Complete placeholders and unresolved decisions before publication.</strong></p><div className="legal-copy">{ps.map((p,i)=><article key={p}><span>{String(i+1).padStart(2,'0')}</span><p>{p}</p></article>)}</div></section>}
+export const POLICY_GROUPS:[string,string[]][]=[
+  ['Accounts and platform',['terms','account-rules','acceptable-use']],
+  ['Marketplace and transactions',['vendors','listing-rules','payments','delivery','refunds']],
+  ['Services and accommodation',['service-providers','property-agents']],
+  ['Privacy and support',['privacy','cookies','complaints']],
+]
+export function PolicyIndex(){return <section className="wrap legal-page policy-index">
+  <div className="page-heading"><span className="eyebrow">FUGA STORE policies</span><h1>Policies and guides</h1><p>Browse the rules and practical guidance for using FUGA STORE.</p></div>
+  <p className="legal-notice"><strong>These documents are drafts for owner and Nigerian legal review. They are not yet in effect.</strong></p>
+  <div className="policy-groups">{POLICY_GROUPS.map(([group,ids])=><section className="policy-group" key={group}>
+    <h2>{group}</h2><ul>{ids.map(id=><li key={id}><Link to={'/'+id}><strong>{DOCS[id][0]}</strong><span>Read guide <span aria-hidden="true">→</span></span></Link></li>)}</ul>
+  </section>)}</div>
+</section>}
+export function Doc({id}:{id:string}){const [t,ps]=DOCS[id];return <section className="wrap legal-page">
+  <nav className="legal-breadcrumb" aria-label="Breadcrumb"><Link to="/policies">Policies and guides</Link><span aria-hidden="true">/</span><span>{t}</span></nav>
+  <div className="page-heading"><span className="eyebrow">FUGA STORE policy</span><h1>{t}</h1></div>
+  <p className="legal-notice"><strong>Draft 1.0, 24 December 2026. For owner and Nigerian legal review; not yet in effect. Complete placeholders and unresolved decisions before publication.</strong></p>
+  <div className="legal-copy">{ps.map((p,i)=><article id={`section-${i+1}`} key={p}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span><p>{p}</p></article>)}</div>
+  <Link className="policy-back-link" to="/policies">Browse all policies and guides</Link>
+</section>}
 const faq=[['How do I create an account?','Register with email or Google.','/register'],['How do I pay for an order?','Transfer directly to the vendor, then submit your reference.','/account/orders'],['How do I sell?','Submit a vendor application.','/vendor/apply'],['How do services work?','Send a request and respond to the quote.','/services'],['How do inspections work?','Open a property and request an inspection.','/accommodation'],['How do I report a problem?','File a complaint from your account.','/account/complaints']]
 export function Help(){const [q,setQ]=useState(''),hit=faq.filter(f=>(f[0]+f[1]).toLowerCase().includes(q.toLowerCase()));return <section className="wrap help-page"><div className="page-heading"><span className="eyebrow">Customer care</span><h1>How can we help?</h1><p>Answers and helpful links for shopping, selling and finding a place.</p></div><label className="help-search">Search questions<input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search help topics"/></label><div className="faq-list">{hit.map(([a,b,to])=><details key={a}><summary>{a}</summary><p>{b} <Link to={to}>Open page →</Link></p></details>)}{!hit.length&&<p>No questions match your search.</p>}</div></section>}
 export function Contact(){const [msg,setMsg]=useState(''),[busy,setBusy]=useState(false)

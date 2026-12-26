@@ -9,7 +9,7 @@ vi.mock('@supabase/supabase-js',()=>({
   createClient:()=>({from:()=>({select:()=>({eq:()=>({order:mockOrder})})})}),
 }))
 
-import {Buy,Doc} from './info'
+import {Buy,Doc,PolicyIndex} from './info'
 
 afterEach(cleanup)
 
@@ -20,11 +20,19 @@ beforeEach(()=>{
 
 describe('legal policy pages',()=>{
   it('keeps the handbook policies marked as draft and preserves required privacy placeholders',()=>{
-    render(<Doc id="privacy"/>)
+    render(<MemoryRouter><Doc id="privacy"/></MemoryRouter>)
 
     expect(screen.getByRole('heading',{name:'Privacy Policy'})).toBeTruthy()
     expect(screen.getByText(/Draft 1\.0, 24 December 2026.*not yet in effect/)).toBeTruthy()
     expect(screen.getByText(/Data controller: \[legal operator name and business address\]/)).toBeTruthy()
+    expect(screen.getByRole('link',{name:'Policies and guides'}).getAttribute('href')).toBe('/policies')
+  })
+
+  it('groups all policies in a browsable directory',()=>{
+    render(<MemoryRouter><PolicyIndex/></MemoryRouter>)
+
+    expect(screen.getByRole('heading',{name:'Marketplace and transactions'})).toBeTruthy()
+    expect(screen.getAllByRole('link',{name:/Read guide/})).toHaveLength(13)
   })
 })
 

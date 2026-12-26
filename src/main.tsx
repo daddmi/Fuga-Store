@@ -7,7 +7,7 @@ class Boundary extends Component<{children:ReactNode},{bad:boolean}>{state={bad:
 render(){return this.state.bad?<section className="wrap"><h1>Something went wrong</h1><p>Refresh the page to try again.</p><a className="btn" href="/">Go to homepage</a></section>:this.props.children}}
 import {List,Detail,Auth,kinds,Featured,HeroPhoto,Search,SearchBox,Seller,db} from './pages'
 import {Dash} from './dash'
-import {Doc,DOCS,Help,Contact,Cart,Done} from './info'
+import {Doc,DOCS,PolicyIndex,Help,Contact,Cart,Done} from './info'
 
 const nav=[['/marketplace','Marketplace'],['/services','Services'],['/accommodation','Accommodation'],['/about','About'],['/cart','Cart'],['/account','Account']]
 const paths=[['/marketplace','Products','Browse items from campus sellers.'],
@@ -81,13 +81,18 @@ return <><a className="skip" href="#main">Skip to content</a>
 {(['product','service','property'] as const).flatMap(k=>[...[kinds[k].list,kinds[k].list+'/category/:slug'].map(p=><Route key={p} path={p} element={<List key={k} kind={k}/>}/>),<Route key={k} path={kinds[k].base+'/:id'} element={<Detail key={k} kind={k}/>}/>])}
 {([['/login','login'],['/register','register'],['/forgot-password','forgot'],['/reset-password','reset'],['/verify-email','verify']] as const).map(([p,m])=><Route key={p} path={p} element={<Auth key={m} mode={m}/>}/>)}
 {['account','vendor','agent','admin'].map(a=><Route key={a} path={a+'/*'} element={<Dash/>}/>)}
-{Object.keys(DOCS).map(k=><Route key={k} path={'/'+k} element={<Doc id={k}/>}/>)}<Route path="/search" element={<Search/>}/><Route path="/checkout/done/:id" element={<Done/>}/><Route path="/seller/:id" element={<Seller/>}/><Route path="/help" element={<Help/>}/><Route path="/contact" element={<Contact/>}/><Route path="/cart" element={<Cart/>}/>
+<Route path="/policies" element={<PolicyIndex/>}/>{Object.keys(DOCS).map(k=><Route key={k} path={'/'+k} element={<Doc id={k}/>}/>)}<Route path="/search" element={<Search/>}/><Route path="/checkout/done/:id" element={<Done/>}/><Route path="/seller/:id" element={<Seller/>}/><Route path="/help" element={<Help/>}/><Route path="/contact" element={<Contact/>}/><Route path="/cart" element={<Cart/>}/>
 <Route path="*" element={<Message title="Page not found" text="Check the address or start again from the homepage."/>}/></Routes></Boundary></main>
-<footer><div className="wrap footer-grid">
+{['/login','/register','/forgot-password','/reset-password','/verify-email'].includes(pathname)?<footer className="auth-footer">
+<div className="wrap auth-footer-inner">
+<Link className="auth-footer-brand" to="/"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="36" height="36"/><span><strong>FUGA STORE</strong><small>Federal University Gashua</small></span></Link>
+<nav aria-label="Account support"><Link to="/help">Help</Link><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link></nav>
+<small className="auth-footer-copy">© {new Date().getFullYear()} FUGA STORE</small>
+</div></footer>:<footer><div className="wrap footer-grid">
 <div className="footer-brand"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="54" height="54"/><div><strong>FUGA STORE</strong><p>Shop, sell, service and rent around Federal University Gashua.</p></div></div>
 <div><strong>Explore</strong>{nav.slice(0,3).map(([to,l])=><Link key={to} to={to}>{l}</Link>)}</div>
 <div><strong>Support</strong>{[['/help','Help'],['/contact','Contact'],['/vendor/apply','Sell on FUGA'],['/agent/apply','List property']].map(([to,l])=><Link key={to} to={to}>{l}</Link>)}</div>
-<div><strong>Legal</strong>{Object.entries(DOCS).map(([k,v])=><Link key={k} to={'/'+k}>{v[0]}</Link>)}</div>
-</div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} FUGA STORE</span><span>Federal University Gashua community</span></div></footer></>}
+<div><strong>Legal</strong><Link to="/policies">Policies and guides</Link><Link to="/terms">Terms of Service</Link><Link to="/privacy">Privacy Policy</Link><Link to="/vendors">Vendor Guide and Agreement</Link></div>
+</div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} FUGA STORE</span><span>Federal University Gashua community</span></div></footer>}</>}
 
 createRoot(document.getElementById('root')!).render(<StrictMode>{import.meta.env.VITE_MAINTENANCE==='true'?<section className="wrap"><h1>FUGA STORE is being updated</h1><p>Please check back shortly.</p></section>:<BrowserRouter><App/></BrowserRouter>}</StrictMode>)
