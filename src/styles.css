@@ -337,7 +337,7 @@ footer { border-top: 1px solid var(--border); background: var(--surface); }
 .listing-toolbar details[open] { min-width: 0; }
 .listing-toolbar details > label { margin: var(--space-3) 0; }
 .listing-toolbar details > a { display: inline-block; margin-top: var(--space-2); font-weight: 650; }
-.listing-grid { grid-template-columns: minmax(0, 1fr); }
+.listing-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
 .listing-grid > li { min-width: 0; }
 .listing-grid > li > a {
   height: 100%;
@@ -537,7 +537,7 @@ main > section.wrap > h1, .page-heading h1 { font-size: clamp(2rem, 5vw, 3.25rem
 .skeleton-line:nth-child(3) { width: 40%; height: 16px; }
 progress { width: 100%; accent-color: var(--primary); }
 
-@media (min-width: 600px) {
+@media (min-width: 768px) {
   .wrap { width: min(100% - 48px, 1200px); }
   .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .featured-section .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -546,8 +546,6 @@ progress { width: 100%; accent-color: var(--primary); }
   .footer-brand { grid-column: 1 / -1; }
   .about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cart-page > .rec { grid-template-columns: minmax(0, 1fr) minmax(120px, 180px) auto; }
-}
-@media (min-width: 768px) {
   .hero-inner { min-height: 480px; grid-template-columns: minmax(0, 1.1fr) minmax(340px, .9fr); align-items: center; gap: var(--space-10); padding-block: var(--space-16); }
   .listing-toolbar { grid-template-columns: minmax(240px, 1fr) auto; align-items: start; padding: var(--space-4); }
   .listing-toolbar details[open] { min-width: min(100%, 400px); }
@@ -619,7 +617,7 @@ progress { width: 100%; accent-color: var(--primary); }
   .search-panel form, .search-field form { flex-direction: column; }
   .search-panel form > .btn, .search-field form > .btn { width: 100%; }
   .featured-section .wrap { padding-block: var(--space-8); }
-  .featured-section .listing-grid { grid-template-columns: 1fr; }
+  .featured-section .listing-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
   .process-grid { grid-template-columns: 1fr; }
   .footer-bottom { flex-direction: column; }
   .search-field form { padding: var(--space-2); }
