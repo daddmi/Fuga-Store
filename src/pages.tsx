@@ -47,7 +47,7 @@ return <section className="wrap listing-page"><div className="listing-heading"><
 <Link to={c.list}>Clear filters</Link></details></div>
 {state==='loading'&&<ListingSkeletons label="Loading listings"/>}
 {state==='error'&&<p role="alert">Listings did not load. <button onClick={()=>setTries(tries+1)}>Try again</button></p>}
-{state==='ok'&&!rows.length&&<p>{q||max||stock||slug?'No listings match these filters.':c.none}</p>}
+{state==='ok'&&!rows.length&&<div className="empty-state"><h2>{q||max||stock||slug?'No listings match these filters.':c.none}</h2><p>{q||max||stock||slug?'Clear the search and filters to see all available listings.':'Check again later, or apply to list something for the FUGA community.'}</p>{q||max||stock||slug?<Link className="btn btn-secondary" to={c.list}>Clear filters</Link>:<Link className="btn btn-secondary" to={kind==='property'?'/agent/apply':'/vendor/apply'}>{kind==='property'?'List a property':'Apply as a vendor'}</Link>}</div>}
 {state==='ok'&&<ul className="grid listing-grid">{rows.map(r=><li key={r.id}><Link to={`${c.base}/${r.id}`}><div className="listing-image">{img[r.id]?<img src={pic(img[r.id])} alt="" loading="lazy"/>:<span>{kind==='product'?'Product':kind==='service'?'Service':'Property'}</span>}</div><div className="listing-meta"><h3>{r.title}</h3><span>{names[r.vendor_id??r.agent_id]??'Verified campus listing'}</span><strong>{price(kind,r)}</strong>
 {kind==='product'&&<span>{r.stock_on_hand>0?'In stock':'Out of stock'}</span>}
 {kind==='property'&&<span>{r.location}. Inspection fee {naira(r.inspection_fee_kobo)}</span>}</div></Link></li>)}</ul>}
@@ -94,7 +94,7 @@ setMsg({register:'Check your email for a confirmation link.',forgot:'If that ema
 const field=(name:string,label:string,type='text')=><label>{label}<input name={name} type={type} required/></label>
 return <section className="auth-page"><div className="auth-layout">
 <div className="auth-panel"><Link className="auth-brand" to="/"><img src="/school-logo.jpg" alt="Federal University Gashua emblem"/><span>FUGA STORE<small>Federal University Gashua</small></span></Link>
-<div className="auth-content"><span className="eyebrow">FUGA STORE ACCOUNT</span><h1>{titles[mode]}</h1>
+<div className="auth-content"><h1>{titles[mode]}</h1>
 <p className="auth-intro">{mode==='register'?'Join your campus marketplace to shop, sell and connect.':mode==='login'?'Welcome back. Sign in to manage your campus marketplace activity.':'Securely manage access to your FUGA STORE account.'}</p>
 <form onSubmit={send}>
 {mode==='register'&&<>{field('first_name','First name')}{field('last_name','Last name')}{field('phone','Phone number','tel')}</>}
@@ -106,18 +106,19 @@ return <section className="auth-page"><div className="auth-layout">
 <p role="status">{msg}</p>
 {sent&&<button onClick={async()=>{const {error}=await db.auth.resend({type:'signup',email:sent});setMsg(error?error.message:'Confirmation email sent again.')}}>Resend email</button>}
 <p><Link to={mode==='login'?'/register':'/login'}>{mode==='login'?'Create account':'Back to sign in'}</Link></p>
-{(mode==='login'||mode==='reset')&&<Link to="/forgot-password">{mode==='login'?'Forgot password?':'Request a new reset link'}</Link>}</div></div></div></section>}
+{(mode==='login'||mode==='reset')&&<Link to="/forgot-password">{mode==='login'?'Forgot password?':'Request a new reset link'}</Link>}
+<Link className="auth-marketplace-link" to="/marketplace">Back to marketplace</Link></div></div></div></section>}
 
 
-export function Featured(){const [rows,setRows]=useState<Row[]>([]),[images,setImages]=useState<Row>({}),[loading,setLoading]=useState(true)
-useEffect(()=>{let current=true
-db.from('featured_products').select('products(*)').limit(6).then(r=>{if(current){setRows((r.data??[]).map((x:Row)=>x.products).filter((p:Row|null)=>p?.status==='available'));setLoading(false)}})
-return()=>{current=false}},[])
+export function Featured(){const [rows,setRows]=useState<Row[]>([]),[images,setImages]=useState<Row>({}),[loading,setLoading]=useState(true),[error,setError]=useState(false),[tries,setTries]=useState(0)
+useEffect(()=>{let current=true;setLoading(true);setError(false)
+db.from('featured_products').select('products(*)').limit(6).then(r=>{if(!current)return;if(r.error){setError(true);setRows([])}else setRows((r.data??[]).map((x:Row)=>x.products).filter((p:Row|null)=>p?.status==='available'));setLoading(false)})
+return()=>{current=false}},[tries])
 useEffect(()=>{if(!rows.length)return
 let current=true;const [table,col]=TABLES.products
 db.from(table).select('*').in(col,rows.map(r=>r.id)).order('sort_order').then(r=>{if(!current)return;const m:Row={};for(const image of (r.data??[]).sort((a,b)=>+b.is_primary-+a.is_primary))m[image[col]]??=image.storage_path;setImages(m)})
 return()=>{current=false}},[rows])
-return <div className="wrap"><div className="section-heading"><div><span className="eyebrow">Listed by campus sellers</span><h2>Featured on FUGA</h2></div><Link to="/marketplace">Browse all <span aria-hidden="true">→</span></Link></div>{loading?<ListingSkeletons label="Loading featured products"/>:rows.length?<ul className="grid listing-grid">{rows.map(p=><li key={p.id}><Link to={'/product/'+p.id}><div className="listing-image">{images[p.id]?<img src={pic(images[p.id])} alt="" loading="lazy"/>:<span>Photo not available</span>}</div><div className="listing-meta"><h3>{p.title}</h3><span>Campus listing</span><strong>{naira(p.price_kobo)}</strong></div></Link></li>)}</ul>:<div className="empty-featured"><p>Featured products will appear here when sellers have listings to highlight.</p><Link className="btn btn-primary" to="/marketplace">Browse marketplace</Link></div>}</div>}
+return <div className={`wrap${!loading&&!error&&!rows.length?' featured-empty':''}`}><div className="section-heading"><div><span className="eyebrow">Listed by campus sellers</span><h2>Featured on FUGA</h2></div><Link to="/marketplace">Browse all <span aria-hidden="true">→</span></Link></div>{loading?<ListingSkeletons label="Loading featured products"/>:error?<div className="featured-error" role="alert"><p>Featured products could not load.</p><button className="btn btn-secondary" onClick={()=>setTries(x=>x+1)}>Try again</button></div>:rows.length?<ul className="grid listing-grid">{rows.map(p=><li key={p.id}><Link to={'/product/'+p.id}><div className="listing-image">{images[p.id]?<img src={pic(images[p.id])} alt="" loading="lazy"/>:<span>Photo not available</span>}</div><div className="listing-meta"><h3>{p.title}</h3><span>Campus listing</span><strong>{naira(p.price_kobo)}</strong></div></Link></li>)}</ul>:<div className="empty-featured"><p>No featured products are available yet.</p><Link className="btn btn-primary" to="/marketplace">Browse marketplace</Link></div>}</div>}
 export function HeroPhoto(){const [photo,setPhoto]=useState<{id:string,title:string,path:string}|null>(null)
 useEffect(()=>{let current=true
 ;(async()=>{const {data}=await db.from('featured_products').select('products(id,title,status)').limit(6)

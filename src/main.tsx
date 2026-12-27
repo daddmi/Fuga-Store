@@ -64,8 +64,37 @@ function About(){return <section className="wrap"><h1>About FUGA STORE</h1>
 
 function Message({title,text}:{title:string,text:string}){return <section className="wrap"><h1>{title}</h1><p>{text}</p><Link className="btn" to="/">Go to homepage</Link></section>}
 
+function PublicHeader({open,onToggle,unread}:{open:boolean,onToggle:()=>void,unread:number}){return <>
+<div className="topline"><div className="wrap"><span>Federal University Gashua</span><Link to="/help">Need help?</Link></div></div>
+<header><div className="wrap bar"><Link className="brand" to="/"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="58" height="58"/><span><strong>FUGA STORE</strong><small>Shop · Sell · Service · Rent</small></span></Link>
+<button className="menu" aria-expanded={open} aria-controls="nav" onClick={onToggle}>{open?'Close':'Menu'}</button>
+<nav id="nav" className={open?'open':''}>{nav.filter(([to])=>to!=='/cart'&&to!=='/account').map(([to,l])=><NavLink key={to} to={to}>{l}</NavLink>)}
+<Link className="nav-icon" to="/cart" aria-label="Cart"><span aria-hidden="true">▢</span><span className="nav-text">Cart</span></Link>
+<Link className="nav-account" to="/account">Account{unread>0&&<b>{unread}</b>}</Link></nav></div></header>
+</>}
+
+function WorkspaceHeader({home}:{home:string}){return <header className="workspace-header"><div className="wrap bar">
+<Link className="brand" to={home}><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="48" height="48"/><span><strong>FUGA STORE</strong></span></Link>
+<nav aria-label="Workspace navigation"><Link to={home}>My workspace</Link></nav>
+</div></header>}
+
+function PublicFooter(){return <footer><div className="wrap footer-grid">
+<div className="footer-brand"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="54" height="54"/><div><strong>FUGA STORE</strong><p>Shop, sell, service and rent around Federal University Gashua.</p></div></div>
+<div><strong>Explore</strong>{nav.slice(0,3).map(([to,l])=><Link key={to} to={to}>{l}</Link>)}</div>
+<div><strong>Support</strong>{[['/help','Help'],['/contact','Contact'],['/vendor/apply','Sell on FUGA'],['/agent/apply','List property']].map(([to,l])=><Link key={to} to={to}>{l}</Link>)}</div>
+<div><strong>Legal</strong><Link to="/policies">Policies and guides</Link><Link to="/terms">Terms of Service</Link><Link to="/privacy">Privacy Policy</Link><Link to="/vendors">Vendor Guide and Agreement</Link></div>
+</div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} FUGA STORE</span><span>Federal University Gashua community</span></div></footer>}
+
 function App(){
-const [open,setOpen]=useState(false);const {pathname}=useLocation();const [unread,setUnread]=useState(0)
+const [open,setOpen]=useState(false);const {pathname}=useLocation();const [unread,setUnread]=useState(0),[signedIn,setSignedIn]=useState<boolean|null>(null)
+const authRoutes=['/login','/register','/forgot-password','/reset-password','/verify-email']
+const isAuthRoute=authRoutes.includes(pathname)
+const isWorkspaceRoute=/^\/(account|vendor|agent|admin)(?:\/|$)/.test(pathname)
+const isMarketplaceRoute=/^\/marketplace(?:\/|$)/.test(pathname)
+const usesWorkspaceShell=isWorkspaceRoute||(isMarketplaceRoute&&signedIn===true)
+const isResolvingMarketplaceSession=isMarketplaceRoute&&signedIn===null
+const workspaceHome=pathname.match(/^\/(account|vendor|agent|admin)(?:\/|$)/)?.[0].replace(/\/$/,'')??'/account'
+useEffect(()=>{const {data:{subscription}}=db.auth.onAuthStateChange((_event,session)=>setSignedIn(!!session));return()=>subscription.unsubscribe()},[])
 useEffect(()=>{db.auth.getSession().then(async({data:{session}})=>{if(!session)return setUnread(0);const r=await db.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',session.user.id).is('read_at',null);setUnread(r.count??0)})},[pathname])
 useEffect(()=>{setOpen(false);window.scrollTo(0,0)
 const t=setTimeout(()=>{const h=pathname==='/'?'':document.querySelector('h1')?.textContent;document.title=h?h+' | FUGA STORE':'FUGA STORE: products, services and properties'},600);return()=>clearTimeout(t)},[pathname])
@@ -91,28 +120,13 @@ useEffect(()=>{
   return()=>{changes.disconnect();reveal.disconnect()}
 },[pathname])
 return <><a className="skip" href="#main">Skip to content</a>
-<div className="topline"><div className="wrap"><span>Federal University Gashua</span><Link to="/help">Need help?</Link></div></div>
-<header><div className="wrap bar"><Link className="brand" to="/"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="58" height="58"/><span><strong>FUGA STORE</strong><small>Shop · Sell · Service · Rent</small></span></Link>
-<button className="menu" aria-expanded={open} aria-controls="nav" onClick={()=>setOpen(!open)}>{open?'Close':'Menu'}</button>
-<nav id="nav" className={open?'open':''}>{nav.filter(([to])=>to!=='/cart'&&to!=='/account').map(([to,l])=><NavLink key={to} to={to}>{l}</NavLink>)}
-<Link className="nav-icon" to="/cart" aria-label="Cart"><span aria-hidden="true">▢</span><span className="nav-text">Cart</span></Link>
-<Link className="nav-account" to="/account">Account{unread>0&&<b>{unread}</b>}</Link></nav></div></header>
-<main id="main"><Boundary key={pathname}><Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/>
+{isAuthRoute||isResolvingMarketplaceSession?null:usesWorkspaceShell?<WorkspaceHeader home={workspaceHome}/>:<PublicHeader open={open} onToggle={()=>setOpen(!open)} unread={unread}/>}
+<main id="main" className={usesWorkspaceShell?'workspace-main':isAuthRoute?'auth-main':''}><Boundary key={pathname}><Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/>
 {(['product','service','property'] as const).flatMap(k=>[...[kinds[k].list,kinds[k].list+'/category/:slug'].map(p=><Route key={p} path={p} element={<List key={k} kind={k}/>}/>),<Route key={k} path={kinds[k].base+'/:id'} element={<Detail key={k} kind={k}/>}/>])}
 {([['/login','login'],['/register','register'],['/forgot-password','forgot'],['/reset-password','reset'],['/verify-email','verify']] as const).map(([p,m])=><Route key={p} path={p} element={<Auth key={m} mode={m}/>}/>)}
 {['account','vendor','agent','admin'].map(a=><Route key={a} path={a+'/*'} element={<Dash/>}/>)}
 <Route path="/policies" element={<PolicyIndex/>}/>{Object.keys(DOCS).map(k=><Route key={k} path={'/'+k} element={<Doc id={k}/>}/>)}<Route path="/search" element={<Search/>}/><Route path="/checkout/done/:id" element={<Done/>}/><Route path="/seller/:id" element={<Seller/>}/><Route path="/help" element={<Help/>}/><Route path="/contact" element={<Contact/>}/><Route path="/cart" element={<Cart/>}/>
 <Route path="*" element={<Message title="Page not found" text="Check the address or start again from the homepage."/>}/></Routes></Boundary></main>
-{['/login','/register','/forgot-password','/reset-password','/verify-email'].includes(pathname)?<footer className="auth-footer">
-<div className="wrap auth-footer-inner">
-<Link className="auth-footer-brand" to="/"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="36" height="36"/><span><strong>FUGA STORE</strong><small>Federal University Gashua</small></span></Link>
-<nav aria-label="Account support"><Link to="/help">Help</Link><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link></nav>
-<small className="auth-footer-copy">© {new Date().getFullYear()} FUGA STORE</small>
-</div></footer>:<footer><div className="wrap footer-grid">
-<div className="footer-brand"><img src="/school-logo.jpg" alt="Federal University Gashua emblem" width="54" height="54"/><div><strong>FUGA STORE</strong><p>Shop, sell, service and rent around Federal University Gashua.</p></div></div>
-<div><strong>Explore</strong>{nav.slice(0,3).map(([to,l])=><Link key={to} to={to}>{l}</Link>)}</div>
-<div><strong>Support</strong>{[['/help','Help'],['/contact','Contact'],['/vendor/apply','Sell on FUGA'],['/agent/apply','List property']].map(([to,l])=><Link key={to} to={to}>{l}</Link>)}</div>
-<div><strong>Legal</strong><Link to="/policies">Policies and guides</Link><Link to="/terms">Terms of Service</Link><Link to="/privacy">Privacy Policy</Link><Link to="/vendors">Vendor Guide and Agreement</Link></div>
-</div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} FUGA STORE</span><span>Federal University Gashua community</span></div></footer>}</>}
+{usesWorkspaceShell||isAuthRoute||isResolvingMarketplaceSession?null:<PublicFooter/>}</>}
 
 createRoot(document.getElementById('root')!).render(<StrictMode>{import.meta.env.VITE_MAINTENANCE==='true'?<section className="wrap"><h1>FUGA STORE is being updated</h1><p>Please check back shortly.</p></section>:<BrowserRouter><App/></BrowserRouter>}</StrictMode>)
