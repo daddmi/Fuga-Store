@@ -1,7 +1,7 @@
 import {useEffect,useState,FormEvent} from 'react'
 import {Link,NavLink,useLocation,useNavigate} from 'react-router-dom'
 import {db,naira} from './pages'
-import {Photos,shrink} from './photos'
+import {ImagePicker,Photos,shrink,uploadPhotos} from './photos'
 async function receipt(f:File|null,id:string){if(!f)return null;const b=await shrink(f),path=`${id}/${crypto.randomUUID()}.${b.type==='image/webp'?'webp':'jpg'}`
 const {error}=await db.storage.from('receipts').upload(path,b,{contentType:b.type});if(error)throw error;return path}
 function Receipt({path}:{path:string}){const [url,setUrl]=useState('');useEffect(()=>{db.storage.from('receipts').createSignedUrl(path,3600).then(r=>setUrl(r.data?.signedUrl??''))},[path]);return url?<p><a href={url} target="_blank" rel="noreferrer">View receipt</a></p>:null}
@@ -10,7 +10,7 @@ type F=[string,string,string?]
 type Act={l:string,run:(r:R,me:R,v:R)=>PromiseLike<any>,f?:F[],when?:(r:R)=>boolean}
 type C={title:string,t:string,sel?:string,mine?:[string,(m:R)=>any],show:string,sort?:string,add?:F[],fixed?:(m:R)=>R,edit?:F[],one?:boolean,acts?:Act[]}
 const uid=(m:R)=>m.uid,ven=(m:R)=>m.vendor,ag=(m:R)=>m.agent
-const patch=(t:string,l:string,v:R,when?:Act['when']):Act=>({l,when,run:r=>db.from(t).update(v).eq('id',r.id).select()})
+const patch=(t:string,l:string,v:R,when?:Act['when']):Act=>({l,when,run:async r=>{if(t==='products'&&v.status==='available'){const {count,error}=await db.from('product_images').select('id',{count:'exact',head:true}).eq('product_id',r.id);if(error)throw error;if((count??0)<5||(count??0)>8)throw new Error('A product needs 5–8 images before it can be available.')}return db.from(t).update(v).eq('id',r.id).select()}})
 const review=(t:string,role:string,l:string,s:string):Act=>({l,run:async r=>{const a=await db.from(t).update({verification_status:s}).eq('id',r.id).select();return a.error||!a.data.length?a:db.from('user_roles').update({status:s}).eq('user_id',r.user_id).eq('role',role).select()}})
 const reviews=(t:string,role:string)=>[review(t,role,'Approve','approved'),{l:'Reject with reason',f:[['review_note','Reason','area']] as F[],run:async(r:R,_:R,v:R)=>{const a=await db.from(t).update({verification_status:'rejected',review_note:v.review_note}).eq('id',r.id).select();return a.error||!a.data.length?a:db.from('user_roles').update({status:'rejected'}).eq('user_id',r.user_id).eq('role',role).select()}},review(t,role,'Suspend','suspended')]
 const apply=(t:string,title:string,name:string):C=>{const f:F[]=[[name,'Business or agency name'],['description','Description','area'],['contact_phone','Phone'],['contact_email','Email']];return {title,t,mine:['user_id',uid],show:name+' verification_status review_note contact_phone',add:f,edit:f,one:true,acts:[{l:'Update contact details',f:[['p_description','Description','area'],['p_phone','Phone'],['p_email','Email']],when:r=>r.verification_status==='approved',run:(_r,_m,v)=>db.rpc('update_business_contact',{p_kind:t==='vendor_profiles'?'vendor':'agent',...v})}],fixed:m=>({user_id:m.uid,verification_status:'pending'})}}
@@ -66,13 +66,13 @@ for(const a of ['vendor','agent'])PAGES[a+'/complaints']=PAGES['account/complain
 const get=(r:R,k:string)=>k.split('.').reduce((o:any,p)=>o?.[p],r)
 const fmt=(k:string,v:any)=>v==null?'Not set':k.endsWith('_kobo')?naira(v):k.endsWith('_at')?new Date(v).toLocaleString('en-NG'):String(v)
 
-function Form({f,row,label,cats,onSave}:{f:F[],row?:R,label:string,cats:R[],onSave:(v:R)=>void}){
+function Form({f,row,label,cats,categoryError,onRetryCategories,onSave,busy=false}:{f:F[],row?:R,label:string,cats:R[]|null,categoryError:string,onRetryCategories:()=>void,onSave:(v:R)=>void,busy?:boolean}){
 function send(e:FormEvent<HTMLFormElement>){e.preventDefault();const d=new FormData(e.currentTarget)
 onSave(Object.fromEntries(f.map(([k,,t])=>{if(t==='file')return [k,(d.get(k) as File)?.size?d.get(k):null];const s=String(d.get(k)??'').trim();return [k,t==='list'?s.split('\n').filter(Boolean):s===''?null:t==='money'?Math.round(+s*100):t==='num'?+s:s]})))}
 return <form onSubmit={send}>{f.map(([k,l,t])=>{const v=row?.[k],d=v==null?'':t==='money'?v/100:t==='list'?v.join('\n'):v
-const opts=t?.startsWith('cat:')?cats.filter(c=>c.type===t.slice(4)).map(c=>[c.id,c.name]):t?.includes('|')?t.split('|').map(o=>[o,o.replace(/_/g,' ')]):null
+const categoryField=!!t?.startsWith('cat:'),categoryOptions=categoryField&&cats?cats.filter(c=>c.type===t!.slice(4)&&(c.active||c.id===d)):[],opts=categoryField?null:t?.includes('|')?t.split('|').map(o=>[o,o.replace(/_/g,' ')]):null
 const placeholder=k==='contact_email'?'you@example.com':k==='contact_phone'?'+234 800 000 0000':k==='business_name'?'e.g. Campus Corner':k==='agency_name'?'e.g. Gashua Student Homes':t==='area'?'Describe what you offer and how it serves the FUGA community.':undefined
-return <label key={k}>{l}{opts?<select name={k} defaultValue={d} required><option value="" disabled>Choose an option</option>{opts.map(([a,b])=><option key={a} value={a}>{b}</option>)}</select>:t==='area'||t==='list'?<textarea name={k} defaultValue={d} placeholder={placeholder} required={t==='area'}/>:<input name={k} defaultValue={d} placeholder={placeholder} type={t==='file'?'file':t==='time'?'datetime-local':t==='money'||t==='num'?'number':k.toLowerCase().includes('email')?'email':k.toLowerCase().includes('phone')?'tel':'text'} accept={t==='file'?'image/*':undefined} min="0" step={t==='money'?'0.01':'1'} required={k!=='price_kobo'&&t!=='file'}/>}</label>})}<button className="btn">{label}</button></form>}
+return <label key={k}>{l}{categoryField?<><select key={cats?'category-ready':'category-loading'} name={k} defaultValue={d} required disabled={!cats||(!categoryOptions.length&&!d)}><option value="" disabled>{!cats?'Loading categories…':categoryOptions.length?'Choose a category':'No categories available'}</option>{d&&cats&&!categoryOptions.some(c=>c.id===d)&&<option value={d}>Current category (unavailable)</option>}{categoryOptions.map(c=><option key={c.id} value={c.id}>{c.name}{c.active?'':' (inactive)'}</option>)}</select>{categoryError?<span className="category-load-error" role="alert">{categoryError} <button type="button" onClick={onRetryCategories}>Try again</button></span>:cats&&!categoryOptions.length&&!d&&<small className="category-empty">No active categories are available. Contact an administrator.</small>}</>:opts?<select name={k} defaultValue={d} required><option value="" disabled>Choose an option</option>{opts.map(([a,b])=><option key={a} value={a}>{b}</option>)}</select>:t==='area'||t==='list'?<textarea name={k} defaultValue={d} placeholder={placeholder} required={t==='area'}/>:<input name={k} defaultValue={d} placeholder={placeholder} type={t==='file'?'file':t==='time'?'datetime-local':t==='money'||t==='num'?'number':k.toLowerCase().includes('email')?'email':k.toLowerCase().includes('phone')?'tel':'text'} accept={t==='file'?'image/*':undefined} min="0" step={t==='money'?'0.01':'1'} required={k!=='price_kobo'&&t!=='file'}/>}</label>})}<button className="btn" disabled={busy}>{busy?'Saving…':label}</button></form>}
 
 function Action({label,run}:{label:string,run:()=>void}){const [ask,setAsk]=useState(false)
 if(!/remove|suspend|cancel|decline|hide|archive|deactivate|confirm|received|stop|verify|approve|publish/i.test(label))return <button onClick={run}>{label}</button>
@@ -93,9 +93,11 @@ return <div className="workspace-overview"><div className="page-heading"><span c
 <section className="dashboard-activity"><h2>Activity summary</h2>{loading?<p role="status">Loading activity counts</p>:failed?<p role="alert">Some activity counts could not load. <button className="btn-secondary" onClick={()=>setRetry(x=>x+1)}>Try again</button></p>:counts.length?<ul className="grid stats">{counts.map(([k,n])=><li key={k}><Link to={'/'+k}><strong className="big">{n}</strong><span>{PAGES[k].title}</span></Link></li>)}</ul>:<p>No activity to show yet. Your workspace links are ready when you need them.</p>}</section>
 </div>}
 function Records({c,me,id,base}:{c:C,me:R,id?:string,base:string}){
-const [rows,setRows]=useState<R[]|null>(null),[cats,setCats]=useState<R[]>([]),[msg,setMsg]=useState(''),[loadError,setLoadError]=useState(''),[n,setN]=useState(0)
+const [rows,setRows]=useState<R[]|null>(null),[cats,setCats]=useState<R[]|null>(null),[categoryError,setCategoryError]=useState(''),[categoryRetry,setCategoryRetry]=useState(0),[msg,setMsg]=useState(''),[loadError,setLoadError]=useState(''),[n,setN]=useState(0),[newProductFiles,setNewProductFiles]=useState<File[]>([]),[productProgress,setProductProgress]=useState(''),[productCreateMessage,setProductCreateMessage]=useState(''),[productCreateError,setProductCreateError]=useState(false),[creatingProduct,setCreatingProduct]=useState(false),[productDraftCreated,setProductDraftCreated]=useState(false)
 const application=c.t==='vendor_profiles'?'vendor':c.t==='property_agent_profiles'?'agent':null
-useEffect(()=>{db.from('categories').select('id,name,type').then(r=>setCats(r.data??[]))},[])
+useEffect(()=>{let current=true;setCats(null);setCategoryError('')
+void db.from('categories').select('id,name,type,slug,active').order('name').then(({data,error})=>{if(!current)return;if(error){setCategoryError('Categories could not be loaded.');setCats([]);return}setCats((data??[]) as R[])})
+return()=>{current=false}},[categoryRetry])
 useEffect(()=>{let current=true;setRows(null);setLoadError('');let q=db.from(c.t).select(c.sel??'*')
 if(c.mine)q=q.eq(c.mine[0],c.mine[1](me))
 if(id)q=q.eq(c.t==='product_favourites'||c.t==='featured_products'?'product_id':'id',id)
@@ -105,6 +107,30 @@ async function done(p:PromiseLike<any>,success='Done.'){let res:any;try{res=awai
 if(typeof data==='string'){setMsg('Your collection code is '+data+'. Show it to the vendor when you collect.');return setN(x=>x+1)}
 const b=data?.[0]?.account_number?data[0]:null
 setMsg(error?(error.code==='P0001'?error.message:({'23505':'That has already been submitted.','23514':'Check the values you entered. A fixed-price service needs a price, and account numbers need 10 digits where required.','42501':'You do not have permission to do this.','22P02':'One of the values is not in the right format.'} as Record<string,string>)[error.code]??'That did not work. Try again.'):b?`${b.bank_name}, ${b.account_name}, ${b.account_number}`:Array.isArray(data)&&!data.length?'Nothing changed. No verified details or permission for this.':success);setN(x=>x+1)}
+async function createProduct(values:R){
+setProductCreateError(false);setProductCreateMessage('')
+if(newProductFiles.length<5||newProductFiles.length>8){setProductCreateError(true);setProductCreateMessage('Select 5–8 product images before saving.');return}
+if(!me.vendor){setProductCreateError(true);setProductCreateMessage('Your approved vendor profile could not be found.');return}
+setCreatingProduct(true)
+const id=crypto.randomUUID(),desiredStatus=values.status||'available'
+try{const result=await db.from('products').insert({...values,...c.fixed?.(me),id,status:'draft'}).select('id').single()
+if(result.error)throw result.error
+}catch(error){setProductCreateError(true);setProductCreateMessage(`Product was not created: ${error instanceof Error?error.message:'Database request failed.'}`);setCreatingProduct(false);return}
+setProductDraftCreated(true)
+try{
+await uploadPhotos({table:'products',item:id,uid:me.uid,files:newProductFiles,onProgress:(current,total,phase)=>setProductProgress(`${phase} image ${current} of ${total}`)})
+const publish=await db.from('products').update({status:desiredStatus}).eq('id',id).eq('vendor_id',me.vendor)
+if(publish.error){setProductCreateError(true);setProductCreateMessage(`The product and its images were saved as a draft, but its status could not be updated: ${publish.error.message}. Finish from My Products.`);setN(x=>x+1);return}
+setNewProductFiles([]);setProductDraftCreated(false);setProductCreateMessage(`Product saved with ${newProductFiles.length} images.`);setN(x=>x+1)
+}catch(error){setProductCreateError(true);setProductCreateMessage(`The product is safely saved as a draft, but image upload did not finish: ${error instanceof Error?error.message:'Unknown upload error'}. Finish its images from My Products.`);setN(x=>x+1)}
+finally{setProductProgress('');setCreatingProduct(false)}}
+async function editRecord(row:R,values:R){if(c.t==='products'&&values.status==='available'){
+const {count,error}=await db.from('product_images').select('id',{count:'exact',head:true}).eq('product_id',row.id)
+if(error){setMsg('Could not verify product images, so the product status was not changed. Try again.');return}
+if((count??0)<5||(count??0)>8){setMsg('A product needs 5–8 images before it can be available.');return}}
+await done(db.from(c.t).update(values).eq('id',row.id).select())}
+async function saveAddedRecord(values:R){if(c.t==='products'){await createProduct(values);return}
+await done((async()=>{const {file,...rest}=values;return db.from(c.t).insert({...rest,...c.fixed?.(me),...(file?{evidence_path:await receipt(file,me.uid)}:{})}).select()})(),application?'Application submitted. We’ll show its review status here.':'Done.')}
 return <div className="records-view"><div className="page-heading compact"><span className="eyebrow">{application?'Campus marketplace application':'Manage your FUGA STORE activity'}</span><h1>{application?`Become a ${application}`:c.title}</h1>{application&&<p>Share a few details about your {application==='vendor'?'business':'agency'} to get started. Your application will be reviewed before you can publish listings.</p>}</div>
 {!loadError&&application&&rows&&!rows.length&&<section className="application-guide" aria-label="Application steps"><div><span className="application-guide-kicker">A simple three-step process</span><h2>Start sharing what you offer with FUGA students.</h2><p>Use accurate contact details. We’ll review your application and show its status here.</p></div><ol><li><span>01</span><div><strong>Tell us about yourself</strong><small>Provide your business or agency details.</small></div></li><li><span>02</span><div><strong>Wait for review</strong><small>Our team checks the application.</small></div></li><li><span>03</span><div><strong>Set up your listings</strong><small>After approval, add products or services.</small></div></li></ol></section>}
 <p className="status-message" role="status">{msg}</p>{loadError?<div role="alert"><p>{loadError}</p><button className="btn-secondary" onClick={()=>setN(x=>x+1)}>Try again</button></div>:!rows?<div className="skel" role="status" aria-label="Loading"/>:!rows.length&&!application&&<div className="empty-state"><h2>{c.t==='product_favourites'?'No favourites yet':'Nothing here yet'}</h2><p>{c.t==='product_favourites'?'Save products you like and they’ll be easy to find here.':'New activity and records will appear here.'}</p>{c.t==='product_favourites'&&<Link className="btn btn-primary" to="/marketplace">Browse marketplace</Link>}</div>}
@@ -113,26 +139,43 @@ return <div className="records-view"><div className="page-heading compact"><span
 {r.order_items&&<ul>{r.order_items.map((i:R,k:number)=><li key={k}>{i.quantity} × {i.title_snapshot}, {naira(i.unit_price_kobo)} each</li>)}</ul>}
 {r.evidence_path&&<Receipt path={r.evidence_path}/>}
 {!id&&r.id&&<p><Link to={base+'/'+r.id}>View details</Link></p>}{id&&<p><Link to={base}>Back to {c.title.toLowerCase()}</Link></p>}
-{c.edit&&(!c.fixed||r.verification_status===undefined||r.verification_status==='pending')&&<details><summary>Edit</summary><Form f={c.edit} row={r} cats={cats} label="Save changes" onSave={v=>done(db.from(c.t).update(v).eq('id',r.id).select())}/></details>}
+{c.edit&&(!c.fixed||r.verification_status===undefined||r.verification_status==='pending')&&<details><summary>Edit</summary><Form f={c.edit} row={r} cats={cats} categoryError={categoryError} onRetryCategories={()=>setCategoryRetry(x=>x+1)} label="Save changes" onSave={v=>void editRecord(r,v)}/></details>}
 {(c.t==='products'||c.t==='properties')&&c.edit&&<details><summary>Photos</summary><Photos table={c.t} item={r.id} uid={me.uid}/></details>}
-{c.acts?.filter(a=>!a.when||a.when(r)).map(a=>a.f?<details key={a.l}><summary>{a.l}</summary><Form f={a.f} cats={cats} label={a.l} onSave={v=>done(a.run(r,me,v))}/></details>:<Action key={a.l} label={a.l} run={()=>done(a.run(r,me,{}))}/>)}</article>)}
-{!loadError&&!id&&c.add&&rows&&!(c.one&&rows.length)&&<div className={`add-record ${application?'application-form':''}`}><div className="section-heading"><div>{application&&<span className="eyebrow">Step 1 · Your details</span>}<h2>{application?(application==='vendor'?'Business details':'Agency details'):'Add new'}</h2>{application&&<p>All fields are required so the team can review your application.</p>}</div></div><Form f={c.add} cats={cats} label={application?'Submit for review':'Save'} onSave={v=>done((async()=>{const {file,...rest}=v;return db.from(c.t).insert({...rest,...c.fixed?.(me),...(file?{evidence_path:await receipt(file,me.uid)}:{})}).select()})(),application?'Application submitted. We’ll show its review status here.':'Done.')}/></div>}</div>}
+{c.acts?.filter(a=>!a.when||a.when(r)).map(a=>a.f?<details key={a.l}><summary>{a.l}</summary><Form f={a.f} cats={cats} categoryError={categoryError} onRetryCategories={()=>setCategoryRetry(x=>x+1)} label={a.l} onSave={v=>done(a.run(r,me,v))}/></details>:<Action key={a.l} label={a.l} run={()=>done(a.run(r,me,{}))}/>)}</article>)}
+{!loadError&&!id&&c.add&&rows&&!(c.one&&rows.length)&&<div className={`add-record ${application?'application-form':''}`}><div className="section-heading"><div>{application&&<span className="eyebrow">Step 1 · Your details</span>}<h2>{application?(application==='vendor'?'Business details':'Agency details'):'Add new'}</h2>{application&&<p>All fields are required so the team can review your application.</p>}</div></div>
+{c.t==='products'&&<section className="product-image-create"><h3>Product images</h3><p>Choose 5–8 clear images. They will be compressed to below 1 MB each before upload.</p><ImagePicker files={newProductFiles} onChange={setNewProductFiles} min={5} max={8} disabled={creatingProduct||productDraftCreated}/>{productProgress&&<p role="status">{productProgress}<progress aria-label={productProgress}/></p>}{productCreateMessage&&<p role={productCreateError?'alert':'status'}>{productCreateMessage}</p>}{productDraftCreated&&<Link to="/vendor/products">Open My Products to finish this draft →</Link>}</section>}
+<Form f={c.add} cats={cats} categoryError={categoryError} onRetryCategories={()=>setCategoryRetry(x=>x+1)} busy={creatingProduct||productDraftCreated} label={application?'Submit for review':'Save'} onSave={v=>void saveAddedRecord(v)}/></div>}
 
+</div>}
 const SHORTCUTS:Record<string,string[][]>={account:[['/account/profile','Edit profile']],vendor:[['/vendor/apply','Business profile'],['/vendor/bank','Bank account'],['/vendor/delivery','Delivery areas']],agent:[['/agent/apply','Agency profile'],['/agent/bank','Bank account']],admin:[['/admin/categories','Categories'],['/admin/featured','Featured products'],['/admin/announcements','Announcements'],['/admin/audit','Audit log']]}
-function Settings({area,page}:{area:string,page:string}){const go=useNavigate()
-return <div className="settings-view"><div className="page-heading compact"><span className="eyebrow">Account preferences</span><h1>{page==='security'?'Security':'Settings'}</h1></div><ul className="settings-links">{page==='settings'&&SHORTCUTS[area].map(([to,l])=><li key={to}><Link to={to}>{l}<span aria-hidden="true">→</span></Link></li>)}<li><Link to="/reset-password">Change password<span aria-hidden="true">→</span></Link></li></ul><button onClick={async()=>{await db.auth.signOut({scope:'global'});go('/login')}}>Sign out of all devices</button></div>}
+function Settings({area,page}:{area:string,page:string}){const go=useNavigate(),[message,setMessage]=useState('')
+return <div className="settings-view"><div className="page-heading compact"><span className="eyebrow">Account preferences</span><h1>{page==='security'?'Security':'Settings'}</h1></div><ul className="settings-links">{page==='settings'&&SHORTCUTS[area].map(([to,l])=><li key={to}><Link to={to}>{l}<span aria-hidden="true">→</span></Link></li>)}<li><Link to="/reset-password">Change password<span aria-hidden="true">→</span></Link></li></ul><button onClick={async()=>{const {error}=await db.auth.signOut({scope:'global'});if(error)setMessage('You could not be signed out. Try again.');else go('/')}}>Sign out of all devices</button><p role="alert">{message}</p></div>}
 function Usage(){const [u,setU]=useState<R|null>(null);useEffect(()=>{db.rpc('admin_usage').then(r=>setU(r.data))},[]);if(!u)return null
 return <>{([['Database',u.database,500],['Files',u.files,1024]] as const).map(([l,b,max])=><label key={l}>{l}: {((b??0)/1048576).toFixed(0)} of {max} MB on the free plan<progress max={max} value={(b??0)/1048576}/></label>)}</>}
-export function Dash(){
-const {pathname}=useLocation(),go=useNavigate(),[me,setMe]=useState<R|null>(null)
+type AuthSnapshot={status:'loading'|'signed-out'|'signed-in'|'error',userId:string|null,roles:string[],allRoles:{role:string,status:string}[],accountStatus:string|null,message?:string}
+export function Dash({auth}:{auth:AuthSnapshot}){
+const {pathname,search,hash}=useLocation(),go=useNavigate(),[me,setMe]=useState<R|null>(null),[loadError,setLoadError]=useState(''),[signOutError,setSignOutError]=useState('')
 const [area,page]=pathname.split('/').filter(Boolean),key=area+'/'+page,id=pathname.split('/').filter(Boolean)[2]
 useEffect(()=>{if(window.matchMedia('(min-width: 768px)').matches)return
 const active=document.querySelector('.dashboard-nav a[aria-current="page"]')
 active?.scrollIntoView({block:'nearest',inline:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
 },[pathname])
-useEffect(()=>{db.auth.getSession().then(async({data:{session}})=>{if(!session)return go('/login?next='+encodeURIComponent(pathname),{replace:true});const id=session.user.id
-const [r,v,a,p]=await Promise.all([db.from('user_roles').select('role,status').eq('user_id',id),db.from('vendor_profiles').select('id').eq('user_id',id).maybeSingle(),db.from('property_agent_profiles').select('id').eq('user_id',id).maybeSingle(),db.from('profiles').select('account_status').eq('id',id).maybeSingle()])
-setMe({uid:id,all:r.data??[],suspended:p.data?.account_status==='suspended',roles:(r.data??[]).filter(x=>x.status==='approved').map(x=>x.role),vendor:v.data?.id,agent:a.data?.id})})},[pathname])
+useEffect(()=>{let current=true
+if(auth.status==='loading'){setMe(null);setLoadError('');return()=>{current=false}}
+if(auth.status==='signed-out'){setMe(null);go('/login?next='+encodeURIComponent(pathname+search+hash),{replace:true});return()=>{current=false}}
+if(auth.status==='error'){setMe(null);setLoadError(auth.message??'Your permissions could not be verified.');return()=>{current=false}}
+if(!auth.userId){setMe(null);setLoadError('Your account session could not be verified.');return()=>{current=false}}
+setMe(null);setLoadError('')
+void Promise.all([
+db.from('vendor_profiles').select('id').eq('user_id',auth.userId).maybeSingle(),
+db.from('property_agent_profiles').select('id').eq('user_id',auth.userId).maybeSingle()
+]).then(([vendorResult,agentResult])=>{if(!current)return
+if(vendorResult.error||agentResult.error)throw vendorResult.error??agentResult.error
+setMe({uid:auth.userId,all:auth.allRoles,roles:auth.roles,suspended:auth.accountStatus==='suspended',vendor:vendorResult.data?.id,agent:agentResult.data?.id})
+}).catch(error=>{if(current)setLoadError(error instanceof Error?error.message:'Your workspace information could not be loaded.')})
+return()=>{current=false}},[auth.status,auth.userId,auth.roles,auth.allRoles,auth.accountStatus,auth.message,pathname,search,hash,go])
+useEffect(()=>{if(pathname==='/account'&&auth.status==='signed-in'&&!auth.roles.includes('customer')&&auth.roles.length){go('/'+(auth.roles.includes('admin')?'admin':auth.roles.includes('vendor')?'vendor':'agent'),{replace:true})}},[pathname,auth.status,auth.roles,go])
+if(loadError)return <div className="dashboard-background"><section className="wrap dashboard-page"><h1>Account access could not be verified</h1><p role="alert">{loadError}</p><p>Please reload to retry. If the problem continues, contact support.</p><Link className="btn" to="/contact">Contact us</Link></section></div>
 if(!me)return <div className="dashboard-background"><p className="wrap dashboard-loading" role="status">Loading your account</p></div>
 if(me.suspended)return <div className="dashboard-background"><section className="wrap dashboard-page"><h1>Account suspended</h1><p>You cannot use your dashboard while the account is suspended.</p><Link className="btn" to="/contact">Contact us</Link></section></div>
 const role=area==='account'?'customer':area,ok=page==='apply'||me.roles.includes(role),c=PAGES[key]
@@ -140,7 +183,7 @@ const application=page==='apply',showDashboardNav=ok&&(!application||me.roles.in
 return <div className="dashboard-background"><section className="wrap dashboard-page"><div className="dashboard-layout"><aside className="dashboard-sidebar">
 <nav className="side role-nav" aria-label="Your workspaces">{['account','vendor','agent','admin'].filter(a=>a==='account'||me.roles.includes(a)).map(a=><NavLink key={a} to={'/'+a}>{a}</NavLink>)}</nav>
 {showDashboardNav&&<nav className="side dashboard-nav" aria-label={`${area} pages`}>{Object.keys(PAGES).filter(k=>k.startsWith(area+'/')).map(k=><NavLink key={k} to={'/'+k}>{PAGES[k].title}</NavLink>)}<Link to={'/'+area+'/settings'}>Settings</Link>{(area==='admin'||area==='account')&&<Link to={'/'+area+'/security'}>Security</Link>}{area==='account'&&<><Link to="/reset-password">Change password</Link><Link to="/vendor/apply">Become a vendor</Link><Link to="/agent/apply">Become an agent</Link></>}</nav>}
-<nav className="side workspace-links" aria-label="Support and session"><Link to="/help">Help</Link><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><button onClick={async()=>{await db.auth.signOut();go('/login')}}>Sign out</button></nav>
+<nav className="side workspace-links" aria-label="Support and session"><Link to="/help">Help</Link><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><button onClick={async()=>{setSignOutError('');const {error}=await db.auth.signOut();if(error)setSignOutError('You could not be signed out. Try again.');else go('/')}}>Sign out</button>{signOutError&&<p role="alert">{signOutError}</p>}</nav>
 </aside><div className="dashboard-content">
 {!ok?<><h1>{({pending:'Waiting for approval',rejected:'Application not approved'} as R)[me.all.find((x:R)=>x.role===role)?.status]??'Access denied'}</h1><p>This page is not open to your account.</p><Link to="/account">Go to your account</Link></>:page==='settings'||page==='security'?<Settings area={area} page={page}/>:c?<Records key={key+id} c={c} me={me} id={id} base={'/'+key}/>:<><Summary key={area} area={area} me={me}/>{area==='admin'&&<Usage/>}</>}
 </div></div></section></div>}
