@@ -1,0 +1,245 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1320" viewBox="0 0 1800 1320" role="img" aria-labelledby="title description">
+  <title id="title">FUGA STORE responsive marketplace wireframe</title>
+  <desc id="description">A responsive marketplace wireframe showing desktop discovery, a mobile listing page, and the mobile navigation drawer.</desc>
+  <defs>
+    <style>
+      .bg { fill: #F7F8F3; }
+      .paper { fill: #FFFEFA; }
+      .sage { fill: #EAF2EB; }
+      .mint { fill: #EDF4EE; }
+      .line { fill: none; stroke: #CBD5CB; stroke-width: 1.5; }
+      .strong-line { fill: none; stroke: #9BAFA0; stroke-width: 2; }
+      .ink { fill: #183229; }
+      .body { fill: #2C4037; }
+      .muted { fill: #68786F; }
+      .green { fill: #24664F; }
+      .green-dark { fill: #194C3A; }
+      .white { fill: #FFFEFA; }
+      .title { font: 700 34px Inter, ui-sans-serif, system-ui, sans-serif; fill: #183229; }
+      .subhead { font: 400 15px Inter, ui-sans-serif, system-ui, sans-serif; fill: #68786F; }
+      .label { font: 700 11px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 1.1px; fill: #68786F; }
+      .brand { font: 750 20px Inter, ui-sans-serif, system-ui, sans-serif; fill: #183229; }
+      .brand-small { font: 600 9px Inter, ui-sans-serif, system-ui, sans-serif; fill: #68786F; }
+      .nav { font: 600 12px Inter, ui-sans-serif, system-ui, sans-serif; fill: #2C4037; }
+      .h1 { font: 750 34px Inter, ui-sans-serif, system-ui, sans-serif; fill: #183229; }
+      .h2 { font: 700 22px Inter, ui-sans-serif, system-ui, sans-serif; fill: #183229; }
+      .h3 { font: 700 14px Inter, ui-sans-serif, system-ui, sans-serif; fill: #183229; }
+      .text { font: 400 12px Inter, ui-sans-serif, system-ui, sans-serif; fill: #2C4037; }
+      .small { font: 400 10px Inter, ui-sans-serif, system-ui, sans-serif; fill: #68786F; }
+      .price { font: 750 15px Inter, ui-sans-serif, system-ui, sans-serif; fill: #194C3A; }
+      .chip { font: 600 10px Inter, ui-sans-serif, system-ui, sans-serif; fill: #2C4037; }
+      .button-text { font: 700 11px Inter, ui-sans-serif, system-ui, sans-serif; fill: #FFFEFA; }
+      .screen-label { font: 700 13px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: .8px; fill: #183229; }
+      .card-photo { fill: #EDF4EE; stroke: #E4E8E0; stroke-width: 1; }
+      .image-mark { fill: none; stroke: #91A695; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect class="bg" width="1800" height="1320"/>
+
+  <text x="64" y="52" class="label">FUGA STORE  /  RESPONSIVE PRODUCT DISCOVERY</text>
+  <text x="64" y="96" class="title">Marketplace wireframe</text>
+  <text x="64" y="124" class="subhead">A light, campus-first storefront for real listings, real prices, and clear collection choices.</text>
+  <rect x="1512" y="54" width="222" height="36" rx="18" class="mint"/>
+  <text x="1623" y="77" text-anchor="middle" class="label">SAGE + PAPER DESIGN</text>
+
+  <!-- Desktop storefront -->
+  <rect x="52" y="154" width="1110" height="1080" rx="24" class="paper" stroke="#D8E0D7" stroke-width="2"/>
+  <path d="M52 178a24 24 0 0 1 24-24h1062a24 24 0 0 1 24 24v24H52z" fill="#F0F3ED"/>
+  <circle cx="78" cy="178" r="5" fill="#C5D0C6"/>
+  <circle cx="96" cy="178" r="5" fill="#C5D0C6"/>
+  <circle cx="114" cy="178" r="5" fill="#C5D0C6"/>
+  <text x="607" y="182" text-anchor="middle" class="small">DESKTOP  /  1440 PX VIEWPORT</text>
+
+  <rect x="76" y="216" width="1062" height="28" rx="8" class="sage"/>
+  <text x="94" y="234" class="small">Federal University Gashua</text>
+  <text x="1118" y="234" text-anchor="end" class="small">Need help?</text>
+
+  <rect x="76" y="254" width="1062" height="74" rx="14" class="paper" stroke="#E4E8E0"/>
+  <circle cx="108" cy="291" r="21" class="mint"/>
+  <path d="M98 294h20M101 287h14M103 281h10M102 301h12" class="strong-line"/>
+  <text x="140" y="289" class="brand">FUGA STORE</text>
+  <text x="140" y="306" class="brand-small">SHOP  /  SELL  /  SERVICE  /  RENT</text>
+  <text x="380" y="296" class="nav">Marketplace</text>
+  <text x="490" y="296" class="nav">Services</text>
+  <text x="570" y="296" class="nav">Accommodation</text>
+  <rect x="728" y="270" width="232" height="42" rx="12" class="paper" stroke="#E4E8E0"/>
+  <text x="746" y="296" class="small">Search products and services</text>
+  <circle cx="935" cy="289" r="7" class="line"/>
+  <path d="m940 294 6 6" class="line"/>
+  <rect x="976" y="270" width="64" height="42" rx="12" class="paper" stroke="#E4E8E0"/>
+  <text x="1008" y="296" text-anchor="middle" class="nav">Cart</text>
+  <rect x="1048" y="270" width="78" height="42" rx="12" class="green"/>
+  <text x="1087" y="296" text-anchor="middle" class="button-text">Account</text>
+
+  <text x="88" y="374" class="label">CAMPUS MARKETPLACE</text>
+  <text x="88" y="416" class="h1">Marketplace</text>
+  <text x="88" y="443" class="text">Browse products from campus sellers. Check the price, stock, and collection details.</text>
+  <rect x="88" y="464" width="89" height="32" rx="16" class="green"/>
+  <text x="132" y="484" text-anchor="middle" class="button-text">All items</text>
+  <rect x="185" y="464" width="112" height="32" rx="16" class="mint"/>
+  <text x="241" y="484" text-anchor="middle" class="chip">Electronics</text>
+  <rect x="305" y="464" width="91" height="32" rx="16" class="mint"/>
+  <text x="350" y="484" text-anchor="middle" class="chip">Fashion</text>
+  <rect x="404" y="464" width="152" height="32" rx="16" class="mint"/>
+  <text x="480" y="484" text-anchor="middle" class="chip">Phone accessories</text>
+  <rect x="564" y="464" width="106" height="32" rx="16" class="mint"/>
+  <text x="617" y="484" text-anchor="middle" class="chip">Stationery</text>
+  <rect x="678" y="464" width="172" height="32" rx="16" class="mint"/>
+  <text x="764" y="484" text-anchor="middle" class="chip">Home &amp; hostel supplies</text>
+
+  <rect x="88" y="518" width="682" height="48" rx="12" class="paper" stroke="#DCE4DA"/>
+  <circle cx="111" cy="542" r="7" class="line"/>
+  <path d="m116 547 6 6" class="line"/>
+  <text x="137" y="547" class="small">Search listing title</text>
+  <rect x="786" y="518" width="158" height="48" rx="12" class="paper" stroke="#DCE4DA"/>
+  <text x="865" y="547" text-anchor="middle" class="nav">Filters  +  Sort</text>
+  <rect x="960" y="518" width="166" height="48" rx="12" class="paper" stroke="#DCE4DA"/>
+  <text x="1043" y="547" text-anchor="middle" class="nav">Newest first  v</text>
+
+  <text x="88" y="601" class="h2">Available products</text>
+  <text x="1126" y="600" text-anchor="end" class="small">Real listings only  /  12 per page</text>
+
+  <!-- Desktop listing card 1 -->
+  <rect x="88" y="622" width="322" height="458" rx="16" class="paper" stroke="#E4E8E0"/>
+  <rect x="100" y="634" width="298" height="212" rx="12" class="card-photo"/>
+  <path d="M222 768h54M235 752h28M242 734h14M248 711v24M230 782l19-20 18 18 15-15 17 17" class="image-mark"/>
+  <text x="249" y="826" text-anchor="middle" class="small">CONSISTENT PRODUCT PHOTO</text>
+  <text x="108" y="881" class="h3">Product title from seller</text>
+  <text x="108" y="904" class="small">Condition  /  Seller name</text>
+  <text x="108" y="928" class="price">Naira price</text>
+  <rect x="108" y="947" width="86" height="25" rx="12" class="mint"/>
+  <text x="151" y="964" text-anchor="middle" class="small">In stock</text>
+  <text x="108" y="1000" class="small">Campus collection details</text>
+  <path d="M108 1020h282" class="line"/>
+  <text x="108" y="1049" class="small">Seller verification only when confirmed</text>
+
+  <!-- Desktop listing card 2 -->
+  <rect x="430" y="622" width="322" height="458" rx="16" class="paper" stroke="#E4E8E0"/>
+  <rect x="442" y="634" width="298" height="212" rx="12" class="card-photo"/>
+  <path d="M564 768h54M577 752h28M584 734h14M590 711v24M572 782l19-20 18 18 15-15 17 17" class="image-mark"/>
+  <text x="591" y="826" text-anchor="middle" class="small">LAZY-LOADED IMAGE</text>
+  <text x="450" y="881" class="h3">Product title from seller</text>
+  <text x="450" y="904" class="small">Condition  /  Seller name</text>
+  <text x="450" y="928" class="price">Naira price</text>
+  <rect x="450" y="947" width="86" height="25" rx="12" class="mint"/>
+  <text x="493" y="964" text-anchor="middle" class="small">In stock</text>
+  <text x="450" y="1000" class="small">Clear collection point</text>
+  <path d="M450 1020h282" class="line"/>
+  <text x="450" y="1049" class="small">Price and stock from Supabase</text>
+
+  <!-- Desktop listing card 3 -->
+  <rect x="772" y="622" width="322" height="458" rx="16" class="paper" stroke="#E4E8E0"/>
+  <rect x="784" y="634" width="298" height="212" rx="12" class="card-photo"/>
+  <path d="M906 768h54M919 752h28M926 734h14M932 711v24M914 782l19-20 18 18 15-15 17 17" class="image-mark"/>
+  <text x="933" y="826" text-anchor="middle" class="small">PRIMARY PHOTO FIRST</text>
+  <text x="792" y="881" class="h3">Product title from seller</text>
+  <text x="792" y="904" class="small">Condition  /  Seller name</text>
+  <text x="792" y="928" class="price">Naira price</text>
+  <rect x="792" y="947" width="112" height="25" rx="12" fill="#F8F0D8"/>
+  <text x="848" y="964" text-anchor="middle" class="small">Low stock</text>
+  <text x="792" y="1000" class="small">Availability shown from live data</text>
+  <path d="M792 1020h282" class="line"/>
+  <text x="792" y="1049" class="small">Tap card to view listing details</text>
+
+  <rect x="88" y="1102" width="1038" height="62" rx="14" class="sage"/>
+  <text x="112" y="1138" class="text">Responsive grid: 3 cards here; expands or stacks to fit the viewport.</text>
+  <text x="1102" y="1138" text-anchor="end" class="nav">Load more  -></text>
+
+  <!-- Mobile marketplace frame -->
+  <rect x="1180" y="154" width="368" height="1080" rx="28" class="paper" stroke="#D8E0D7" stroke-width="2"/>
+  <rect x="1180" y="154" width="368" height="42" rx="28" fill="#F0F3ED"/>
+  <rect x="1180" y="176" width="368" height="20" fill="#F0F3ED"/>
+  <text x="1364" y="180" text-anchor="middle" class="small">MOBILE  /  390 PX VIEWPORT</text>
+
+  <rect x="1196" y="210" width="336" height="64" rx="14" class="paper" stroke="#E4E8E0"/>
+  <circle cx="1222" cy="242" r="16" class="mint"/>
+  <text x="1246" y="246" class="h3">FUGA STORE</text>
+  <text x="1500" y="246" text-anchor="middle" class="nav">Cart</text>
+  <rect x="1508" y="226" width="12" height="11" rx="2" class="line"/>
+  <path d="M1509 225a5 5 0 0 1 10 0" class="line"/>
+  <path d="M1510 252h17M1513 247v10M1520 247v10" class="strong-line"/>
+
+  <text x="1200" y="316" class="label">CAMPUS MARKETPLACE</text>
+  <text x="1200" y="351" class="h2">Marketplace</text>
+  <text x="1200" y="374" class="small">Browse real listings from campus sellers.</text>
+  <text x="1200" y="391" class="small">Check price, stock, and collection details.</text>
+  <rect x="1198" y="408" width="332" height="48" rx="12" class="paper" stroke="#DCE4DA"/>
+  <circle cx="1220" cy="432" r="6" class="line"/>
+  <path d="m1224 436 5 5" class="line"/>
+  <text x="1240" y="436" class="small">Search products and services</text>
+  <rect x="1198" y="468" width="332" height="44" rx="12" class="green"/>
+  <text x="1364" y="495" text-anchor="middle" class="button-text">Search listings</text>
+
+  <text x="1200" y="541" class="label">CATEGORIES  /  SCROLL HORIZONTALLY</text>
+  <rect x="1198" y="554" width="72" height="30" rx="15" class="green"/>
+  <text x="1234" y="573" text-anchor="middle" class="button-text">All</text>
+  <rect x="1278" y="554" width="102" height="30" rx="15" class="mint"/>
+  <text x="1329" y="573" text-anchor="middle" class="chip">Electronics</text>
+  <rect x="1388" y="554" width="83" height="30" rx="15" class="mint"/>
+  <text x="1429" y="573" text-anchor="middle" class="chip">Fashion</text>
+
+  <rect x="1198" y="597" width="332" height="42" rx="11" class="paper" stroke="#E4E8E0"/>
+  <text x="1364" y="623" text-anchor="middle" class="nav">Filters and sorting  v</text>
+  <text x="1200" y="666" class="h3">Available products</text>
+
+  <rect x="1198" y="681" width="332" height="232" rx="14" class="paper" stroke="#E4E8E0"/>
+  <rect x="1208" y="691" width="312" height="128" rx="10" class="card-photo"/>
+  <path d="M1332 781h52M1344 766h28M1351 749h14M1358 729v24M1338 795l18-18 17 17 14-14 15 15" class="image-mark"/>
+  <text x="1364" y="808" text-anchor="middle" class="small">PRODUCT PHOTO</text>
+  <text x="1212" y="844" class="h3">Product title</text>
+  <text x="1212" y="862" class="small">Seller  /  condition</text>
+  <text x="1212" y="885" class="price">Naira price</text>
+  <text x="1516" y="885" text-anchor="end" class="small">In stock</text>
+
+  <rect x="1198" y="927" width="332" height="232" rx="14" class="paper" stroke="#E4E8E0"/>
+  <rect x="1208" y="937" width="312" height="128" rx="10" class="card-photo"/>
+  <path d="M1332 1027h52M1344 1012h28M1351 995h14M1358 975v24M1338 1041l18-18 17 17 14-14 15 15" class="image-mark"/>
+  <text x="1364" y="1054" text-anchor="middle" class="small">SAME CROP, STACKED</text>
+  <text x="1212" y="1090" class="h3">Product title</text>
+  <text x="1212" y="1108" class="small">Seller  /  condition</text>
+  <text x="1212" y="1131" class="price">Naira price</text>
+  <text x="1516" y="1131" text-anchor="end" class="small">Campus pickup</text>
+  <text x="1364" y="1196" text-anchor="middle" class="small">Cards stack; no horizontal page scroll.</text>
+
+  <!-- Mobile navigation drawer -->
+  <rect x="1572" y="154" width="176" height="1080" rx="24" class="paper" stroke="#D8E0D7" stroke-width="2"/>
+  <path d="M1572 178a24 24 0 0 1 24-24h128a24 24 0 0 1 24 24v24h-176z" fill="#F0F3ED"/>
+  <text x="1660" y="181" text-anchor="middle" class="small">MOBILE MENU</text>
+  <text x="1590" y="234" class="h3">Explore</text>
+  <text x="1590" y="252" class="small">FUGA STORE</text>
+  <circle cx="1717" cy="235" r="13" class="mint"/>
+  <path d="m1712 230 10 10m0-10-10 10" class="strong-line"/>
+  <rect x="1588" y="276" width="144" height="42" rx="10" class="paper" stroke="#E4E8E0"/>
+  <text x="1600" y="302" class="small">Search listings</text>
+  <rect x="1588" y="330" width="144" height="50" rx="10" class="mint"/>
+  <text x="1600" y="352" class="h3">Marketplace</text>
+  <text x="1714" y="352" text-anchor="end" class="nav">-</text>
+  <text x="1600" y="370" class="small">All products</text>
+  <text x="1600" y="399" class="small">Electronics</text>
+  <text x="1600" y="423" class="small">Fashion</text>
+  <text x="1600" y="447" class="small">Stationery</text>
+  <path d="M1590 462h140" class="line"/>
+  <text x="1600" y="490" class="h3">Services</text>
+  <text x="1714" y="490" text-anchor="end" class="nav">+</text>
+  <path d="M1590 507h140" class="line"/>
+  <text x="1600" y="536" class="h3">Accommodation</text>
+  <text x="1714" y="536" text-anchor="end" class="nav">+</text>
+  <path d="M1590 553h140" class="line"/>
+  <text x="1600" y="582" class="h3">Account</text>
+  <text x="1600" y="607" class="small">Sign in / My account</text>
+  <rect x="1588" y="641" width="144" height="56" rx="12" class="sage"/>
+  <text x="1600" y="664" class="small">44 px minimum</text>
+  <text x="1600" y="682" class="small">touch target</text>
+  <text x="1660" y="742" text-anchor="middle" class="label">DRAWER BEHAVIOR</text>
+  <text x="1590" y="776" class="small">- Tap to expand</text>
+  <text x="1590" y="801" class="small">- Escape to close</text>
+  <text x="1590" y="826" class="small">- Locks page scroll</text>
+  <text x="1590" y="851" class="small">- Closes on selection</text>
+  <text x="1590" y="876" class="small">- Keyboard accessible</text>
+
+  <rect x="52" y="1254" width="1696" height="42" rx="12" class="sage"/>
+  <text x="74" y="1281" class="small">RESPONSIVE NOTES</text>
+  <text x="247" y="1281" class="small">320-430 px: compact header, stacked cards, scrollable category chips</text>
+  <text x="852" y="1281" class="small">768+ px: expanded nav and flexible grid</text>
+  <text x="1268" y="1281" class="small">1024+ px: 3 columns  /  1440+ px: up to 4</text>
+</svg>

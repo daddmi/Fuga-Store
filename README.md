@@ -1,6 +1,12 @@
 # FUGA STORE
 React, TypeScript, Vite and Supabase.
 
+## Product and design references
+
+- [Website documentation](./WEBSITE-DOCUMENTATION.md)
+- [Responsive marketplace wireframe](./FUGA-STORE-WIREFRAME.svg)
+- [Design guide](./DESIGN.md)
+
 ## Run
     npm install
     npm run dev
